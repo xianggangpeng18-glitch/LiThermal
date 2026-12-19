@@ -153,6 +153,7 @@ lv_obj_t *ui_battery_create(lv_obj_t *parent)
     lv_obj_set_size(level, 19, 8);
     lv_obj_set_style_radius(level, 2, 0);
     lv_obj_set_style_bg_opa(level, LV_OPA_COVER, 0);
+    lv_obj_add_flag(level, LV_OBJ_FLAG_HIDDEN); // 还没读到电量时只显示空壳
 
     lv_obj_t *tip = ui_obj(root);
     lv_obj_set_size(tip, 2, 5);
@@ -176,6 +177,7 @@ void ui_battery_set(lv_obj_t *battery, int percent, bool charging)
         percent = 100;
     lv_color_t col = charging ? UI_COLOR_OK : (percent <= 15 ? lv_palette_main(LV_PALETTE_RED) : UI_COLOR_TEXT);
     lv_obj_t *level = lv_obj_get_child(lv_obj_get_child(battery, 0), 0);
+    lv_obj_clear_flag(level, LV_OBJ_FLAG_HIDDEN);
     lv_obj_set_width(level, LV_MAX(2, (19 * percent + 50) / 100));
     lv_obj_set_style_bg_color(level, col, 0);
     // 充电：电量条呼吸闪烁；只在状态变化时启停动画

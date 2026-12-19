@@ -28,11 +28,23 @@ void *thread_app_func(void *)
             last_color_palette = globalSettings.colorPalette;
             cameraUtils.setColorPalette(globalSettings.colorPalette);
         }
-        if (last_show_center != globalSettings.enableCenterValueDisplay)
+        // 模组自带的中心读数（视频左上角 Cal）来自黑体校准功能，和原始温度数据差 1~2℃，
+        // 这里把它关掉，中心温度改由程序从原始数据里取、自己画（见 hud.cpp），与照片、相册测温一致
+        if (last_show_center != 0)
         {
-            last_show_center = globalSettings.enableCenterValueDisplay;
-            cameraUtils.setCenterMeasure(last_show_center);
+            last_show_center = 0;
+            cameraUtils.setCenterMeasure(false);
         }
+        if (current_mode == MODE_MAINPAGE && globalSettings.enableCenterValueDisplay)
+        {
+            if (++centerRefreshCounter >= 12) // 约 0.5 秒取一次（一帧原始数据约 80KB）
+            {
+                centerRefreshCounter = 0;
+                cameraUtils.readJpegWithExtra(NULL);
+            }
+        }
+        else
+            cameraUtils.centerValid = false;
         if (last_use4117Cursors != globalSettings.use4117Cursors)
         {
             last_use4117Cursors = globalSettings.use4117Cursors;

@@ -1,5 +1,5 @@
 // 主画面叠加层：右上角色板标签 / 低电量提示、右侧温度色标、底部 最高·平均·最低 读数
-// 中心温度由热成像模组自己叠加在视频里（左上角），这里不重复绘制
+// 中心温度：模组自带的 Cal 读数与原始数据不一致，已关闭，改为这里绘制（数据见 main.cpp）
 #include "my_main.h"
 #include "ui_theme.h"
 
@@ -14,6 +14,20 @@ static lv_obj_t *val_max = NULL, *val_avg = NULL, *val_min = NULL;
 static int shown_palette = -1;
 static lv_obj_t *scale = NULL, *scale_bar = NULL, *scale_max = NULL, *scale_min = NULL;
 static int scale_palette = -1;
+static lv_obj_t *center_h = NULL, *center_v = NULL, *center_tag = NULL;
+
+static lv_obj_t *cross_line(lv_obj_t *parent, int w, int h)
+{
+    lv_obj_t *o = ui_obj(parent);
+    lv_obj_set_size(o, w, h);
+    lv_obj_set_style_bg_color(o, lv_color_white(), 0);
+    lv_obj_set_style_bg_opa(o, LV_OPA_COVER, 0);
+    lv_obj_set_style_outline_color(o, lv_color_black(), 0);
+    lv_obj_set_style_outline_width(o, 1, 0);
+    lv_obj_set_style_outline_opa(o, 120, 0);
+    lv_obj_add_flag(o, LV_OBJ_FLAG_HIDDEN);
+    return o;
+}
 
 // 色标两端的温度小标签：半透明黑底，便于在亮画面上看清
 static lv_obj_t *scale_label(lv_obj_t *parent, lv_color_t color)
@@ -73,6 +87,16 @@ void hud_create()
     chip_low_bat = ui_battery_create(chip_low);
     lv_obj_add_flag(chip_low, LV_OBJ_FLAG_HIDDEN);
 
+    // 中心十字 + 温度（数据来自模组原始温度数据，与照片一致）
+    center_h = cross_line(scr, 17, 1);
+    lv_obj_set_pos(center_h, 160 - 8, 120);
+    center_v = cross_line(scr, 1, 17);
+    lv_obj_set_pos(center_v, 160, 120 - 8);
+    center_tag = scale_label(scr, UI_COLOR_TEXT);
+    lv_obj_set_style_text_font(center_tag, &ui_font_num15, 0);
+    lv_obj_set_pos(center_tag, 168, 120 - 26);
+    lv_obj_add_flag(center_tag, LV_OBJ_FLAG_HIDDEN);
+
     // 右侧温度色标：色带上端=画面最高温，下端=最低温（模组按画面温度范围自动拉伸色板）
     scale = ui_obj(scr);
     lv_obj_set_size(scale, 40, 172);
@@ -125,6 +149,25 @@ void hud_update()
         lv_obj_move_foreground(chip_palette);
         lv_obj_move_foreground(chip_low);
         lv_obj_move_foreground(scale);
+        lv_obj_move_foreground(center_h);
+        lv_obj_move_foreground(center_v);
+        lv_obj_move_foreground(center_tag);
+    }
+
+    if (main_page && readable && globalSettings.enableCenterValueDisplay && cameraUtils.centerValid)
+    {
+        char buf[16];
+        snprintf(buf, sizeof(buf), "%.1f°", cameraUtils.lastCenterTemperature);
+        lv_label_set_text(center_tag, buf);
+        lv_obj_clear_flag(center_h, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_clear_flag(center_v, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_clear_flag(center_tag, LV_OBJ_FLAG_HIDDEN);
+    }
+    else
+    {
+        lv_obj_add_flag(center_h, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_add_flag(center_v, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_add_flag(center_tag, LV_OBJ_FLAG_HIDDEN);
     }
 
     // 曲线图表放在右侧时让开，避免重叠

@@ -1,5 +1,6 @@
 #include "httplib.h"
 #include "cameraUtils.h"
+#include <cmath>
 
 httplib::Client cli(CAMERA_HOST_URL);
 CameraUtils cameraUtils;
@@ -230,7 +231,18 @@ float CameraUtils::readJpegWithExtra(const char *save_filename, int result_x, in
                 file2.close();
             }
         }
-        lastCenterTemperature = *(float *)((uint8_t *)parts[2].c_str() + ((result_x + result_y * 160) * 4));
+        if (parts[2].size() < 160 * 120 * sizeof(float))
+            return 0.0f; // 数据不完整，不能按偏移去读
+        // 取 (x-1..x, y-1..y) 2x2 平均，减小单点噪声；默认参数即画面正中心
+        const float *t = (const float *)parts[2].data();
+        int x0 = result_x > 0 ? result_x - 1 : 0, y0 = result_y > 0 ? result_y - 1 : 0;
+        int x1 = result_x < 160 ? result_x : 159, y1 = result_y < 120 ? result_y : 119;
+        float v = (t[y0 * 160 + x0] + t[y0 * 160 + x1] + t[y1 * 160 + x0] + t[y1 * 160 + x1]) / 4;
+        if (std::isfinite(v))
+        {
+            lastCenterTemperature = v;
+            centerValid = true;
+        }
         return lastCenterTemperature;
     }
     return 0.0f;

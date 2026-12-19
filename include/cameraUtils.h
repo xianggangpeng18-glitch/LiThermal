@@ -42,6 +42,7 @@ class CameraUtils
 public:
     temperature_point_t lastResult;
     float lastCenterTemperature;
+    bool centerValid = false; // lastCenterTemperature 是否已从原始温度数据取到
     bool connected = false;
     bool checkCameraConnection(); // 检查摄像头连接
     void setCameraIP();           // 设置摄像头固定IP

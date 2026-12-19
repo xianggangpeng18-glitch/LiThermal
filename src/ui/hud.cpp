@@ -16,17 +16,27 @@ static lv_obj_t *scale = NULL, *scale_bar = NULL, *scale_max = NULL, *scale_min 
 static int scale_palette = -1;
 static lv_obj_t *center_h = NULL, *center_v = NULL, *center_tag = NULL;
 
-static lv_obj_t *cross_line(lv_obj_t *parent, int w, int h)
+static lv_obj_t *plain_rect(lv_obj_t *parent, int x, int y, int w, int h, lv_color_t c, lv_opa_t opa)
 {
     lv_obj_t *o = ui_obj(parent);
+    lv_obj_set_pos(o, x, y);
     lv_obj_set_size(o, w, h);
-    lv_obj_set_style_bg_color(o, lv_color_white(), 0);
-    lv_obj_set_style_bg_opa(o, LV_OPA_COVER, 0);
-    lv_obj_set_style_outline_color(o, lv_color_black(), 0);
-    lv_obj_set_style_outline_width(o, 1, 0);
-    lv_obj_set_style_outline_opa(o, 120, 0);
-    lv_obj_add_flag(o, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_style_bg_color(o, c, 0);
+    lv_obj_set_style_bg_opa(o, opa, 0);
     return o;
+}
+
+// 十字线：白线下面垫一条半透明黑边（不用 outline：1px 细线画 outline 时 LVGL 会崩）
+// 返回容器，(x, y) 为容器左上角，len 为线长，horizontal 表示横线
+static lv_obj_t *cross_line(lv_obj_t *parent, int x, int y, int len, bool horizontal)
+{
+    lv_obj_t *box = ui_obj(parent);
+    lv_obj_set_pos(box, x, y);
+    lv_obj_set_size(box, horizontal ? len + 2 : 3, horizontal ? 3 : len + 2);
+    plain_rect(box, 0, 0, horizontal ? len + 2 : 3, horizontal ? 3 : len + 2, lv_color_black(), 110);
+    plain_rect(box, 1, 1, horizontal ? len : 1, horizontal ? 1 : len, lv_color_white(), LV_OPA_COVER);
+    lv_obj_add_flag(box, LV_OBJ_FLAG_HIDDEN);
+    return box;
 }
 
 // 色标两端的温度小标签：半透明黑底，便于在亮画面上看清
@@ -88,10 +98,8 @@ void hud_create()
     lv_obj_add_flag(chip_low, LV_OBJ_FLAG_HIDDEN);
 
     // 中心十字 + 温度（数据来自模组原始温度数据，与照片一致）
-    center_h = cross_line(scr, 17, 1);
-    lv_obj_set_pos(center_h, 160 - 8, 120);
-    center_v = cross_line(scr, 1, 17);
-    lv_obj_set_pos(center_v, 160, 120 - 8);
+    center_h = cross_line(scr, 160 - 9, 120 - 1, 17, true);
+    center_v = cross_line(scr, 160 - 1, 120 - 9, 17, false);
     center_tag = scale_label(scr, UI_COLOR_TEXT);
     lv_obj_set_style_text_font(center_tag, &ui_font_num15, 0);
     lv_obj_set_pos(center_tag, 168, 120 - 26);

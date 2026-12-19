@@ -341,16 +341,19 @@ static lv_obj_t *probe_root = NULL, *probe_h = NULL, *probe_v = NULL, *probe_tag
 static int probe_x = PHOTO_RAW_W / 2, probe_y = PHOTO_RAW_H / 2;
 static bool probe_vertical = false;
 
+// 白线下面垫半透明黑边（不用 outline：1px 细线画 outline 时 LVGL 会崩）
 static lv_obj_t *probe_line(lv_obj_t *parent, int w, int h)
 {
-    lv_obj_t *o = ui_obj(parent);
+    lv_obj_t *box = ui_obj(parent);
+    lv_obj_set_size(box, w + 2, h + 2);
+    lv_obj_set_style_bg_color(box, lv_color_black(), 0);
+    lv_obj_set_style_bg_opa(box, 130, 0);
+    lv_obj_t *o = ui_obj(box);
+    lv_obj_set_pos(o, 1, 1);
     lv_obj_set_size(o, w, h);
     lv_obj_set_style_bg_color(o, lv_color_white(), 0);
     lv_obj_set_style_bg_opa(o, LV_OPA_COVER, 0);
-    lv_obj_set_style_outline_color(o, lv_color_black(), 0);
-    lv_obj_set_style_outline_width(o, 1, 0);
-    lv_obj_set_style_outline_opa(o, 140, 0);
-    return o;
+    return box;
 }
 
 static void probe_update()
@@ -358,8 +361,8 @@ static void probe_update()
     if (probe_root == NULL)
         return;
     int px = probe_x * 2 + 1, py = probe_y * 2 + 1;
-    lv_obj_set_pos(probe_h, px - 9, py);
-    lv_obj_set_pos(probe_v, px, py - 9);
+    lv_obj_set_pos(probe_h, px - 10, py - 1);
+    lv_obj_set_pos(probe_v, px - 1, py - 10);
     char buf[16];
     snprintf(buf, sizeof(buf), "%.1f°", probe_raw[probe_y * PHOTO_RAW_W + probe_x]);
     lv_label_set_text(probe_tag, buf);

@@ -146,7 +146,7 @@ lv_obj_t *ui_battery_create(lv_obj_t *parent)
     lv_obj_set_style_radius(tip, 1, 0);
     lv_obj_set_style_translate_x(tip, -2, 0);
 
-    lv_obj_t *bolt = ui_label(root, &ui_font_cn10, UI_COLOR_OK, LV_SYMBOL_CHARGE);
+    lv_obj_t *bolt = ui_label(root, &ui_font_cn12, UI_COLOR_OK, LV_SYMBOL_CHARGE);
     lv_obj_add_flag(bolt, LV_OBJ_FLAG_HIDDEN);
     ui_label(root, &ui_font_num11, UI_COLOR_TEXT, "--%");
     return root;
@@ -183,7 +183,7 @@ void ui_toast(const char *text, uint32_t show_ms)
     lv_obj_set_style_pad_hor(t, 16, 0);
     lv_obj_set_flex_flow(t, LV_FLEX_FLOW_ROW);
     lv_obj_set_flex_align(t, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-    ui_label(t, &ui_font_cn12, UI_COLOR_TEXT, text);
+    ui_label(t, &ui_font_cn14, UI_COLOR_TEXT, text);
     lv_obj_align(t, LV_ALIGN_BOTTOM_MID, 0, -42);
     lv_anim_fly_up(t, 30, 500, 0);
     // 停留后下落消失（lv_anim_fall_fly 会删掉对象上已有的动画，所以用定时器延后启动）

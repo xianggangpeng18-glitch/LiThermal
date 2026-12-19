@@ -1,7 +1,7 @@
 /*******************************************************************************
  * Size: 11 px
  * Bpp: 4
- * Opts: --bpp 4 --size 11 --no-compress --format lvgl --lv-include lvgl.h -o E:\diy项目\热成像\LiThermal\src\fonts\ui_font_num11.c --font C:\Users\XIANGG~1\AppData\Local\Temp\claude\s\567621647746\scratchpad\fonts\BarlowSemiCondensed-SemiBold.ttf -r 0x20-0x7E --symbols ° --font E:\diy项目\热成像\LiThermal\libs\lvgl\scripts\built_in_font\FontAwesome5-Solid+Brands+Regular.woff -r 0xF240,0xF241,0xF242,0xF243,0xF244,0xF0E7,0xF011,0xF053,0xF054
+ * Opts: --bpp 4 --size 11 --no-compress --format lvgl --lv-include lvgl.h -o E:\diy项目\热成像\LiThermal\src\fonts\ui_font_num11.c --font C:\Users\xianggang\AppData\Local\Temp\claude\s\567621647746\scratchpad\fonts\BarlowSemiCondensed-SemiBold.ttf -r 0x20-0x7E --symbols ° --font E:\diy项目\热成像\LiThermal\libs\lvgl\scripts\built_in_font\FontAwesome5-Solid+Brands+Regular.woff -r 0xF240,0xF241,0xF242,0xF243,0xF244,0xF0E7,0xF011,0xF053,0xF054
  ******************************************************************************/
 
 #ifdef LV_LVGL_H_INCLUDE_SIMPLE

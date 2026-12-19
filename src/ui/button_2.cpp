@@ -29,13 +29,20 @@ void event_button_clicked_cb(lv_event_t *e)
         close_for_opening_submenu = true;
         break;
     case LV_EVENT_FOCUSED:
+        if (target->being_deleted)
+            break;
         menu_sub_refresh(id);
-        lv_obj_fade_in(menu_sub_label[id], 300, 0);
+        if (lv_obj_is_valid(menu_sub_label[id]))
+            lv_obj_fade_in(menu_sub_label[id], 300, 0);
         if (expanded)
             lv_anim_size(target, MENU_BUTTON_2_BUTTON_WIDTH_FOCUSED, MENU_BUTTON_2_BUTTON_HEIGHT_FOCUSED, 500, 0);
         break;
     case LV_EVENT_DEFOCUSED:
-        lv_obj_fade_out(menu_sub_label[id], 200, 0);
+        // 菜单被删除时 LVGL 还会发 DEFOCUSED：这时小字可能已释放，按钮的动画也已清掉，不能再加动画
+        if (target->being_deleted)
+            break;
+        if (lv_obj_is_valid(menu_sub_label[id]))
+            lv_obj_fade_out(menu_sub_label[id], 200, 0);
         if (expanded)
             lv_anim_size(target, MENU_BUTTON_2_BUTTON_WIDTH_DEFAULT, MENU_BUTTON_2_BUTTON_HEIGHT_DEFAULT, 500, 0);
         break;
@@ -82,13 +89,13 @@ static lv_obj_t *menu_card(lv_obj_t *parent, int id, const char *icon, const cha
     lv_obj_t *ic = lv_label_create(btn); // 图标颜色继承按钮的 text_color
     lv_label_set_text(ic, icon);
     lv_obj_set_style_text_font(ic, &ui_font_fontawesome24, 0);
-    lv_obj_align(ic, LV_ALIGN_TOP_MID, 0, 16);
+    lv_obj_align(ic, LV_ALIGN_TOP_MID, 0, 14);
 
-    lv_obj_t *nm = ui_label(btn, &ui_font_cn12, lv_color_hex(0xDADDE5), name);
-    lv_obj_align(nm, LV_ALIGN_TOP_MID, 0, 52);
+    lv_obj_t *nm = ui_label(btn, &ui_font_cn14, lv_color_hex(0xDADDE5), name);
+    lv_obj_align(nm, LV_ALIGN_TOP_MID, 0, 47);
 
-    menu_sub_label[id] = ui_label(btn, &ui_font_cn10, UI_COLOR_SUB, "");
-    lv_obj_align(menu_sub_label[id], LV_ALIGN_TOP_MID, 0, 72);
+    menu_sub_label[id] = ui_label(btn, &ui_font_cn12, UI_COLOR_SUB, "");
+    lv_obj_align(menu_sub_label[id], LV_ALIGN_TOP_MID, 0, 70);
     lv_obj_set_style_opa(menu_sub_label[id], 0, 0);
 
     lv_obj_add_event_cb(btn, event_button_clicked_cb, LV_EVENT_ALL, reinterpret_cast<void *>(id));

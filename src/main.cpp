@@ -66,8 +66,89 @@ void *thread_ui_func(void *)
 {
     HAL::lv_loop();
 }
+// ---- 崩溃记录：出错时把 PC/LR 和栈上的代码地址追加到 /mnt/UDISK/crash.log，用 addr2line 对照即可定位 ----
+#include <signal.h>
+#include <ucontext.h>
+#include <fcntl.h>
+#include <unistd.h>
+extern "C" char __executable_start, etext;
+static void crash_put_hex(char *buf, int &n, unsigned v)
+{
+    static const char hex[] = "0123456789abcdef";
+    buf[n++] = '0';
+    buf[n++] = 'x';
+    for (int i = 7; i >= 0; --i)
+        buf[n++] = hex[(v >> (i * 4)) & 0xF];
+}
+static void crash_handler(int sig, siginfo_t *info, void *ctx)
+{
+    int fd = open("/mnt/UDISK/crash.log", O_WRONLY | O_CREAT | O_APPEND, 0644);
+    if (fd >= 0)
+    {
+        ucontext_t *uc = (ucontext_t *)ctx;
+        char buf[512];
+        int n = 0;
+        const char *h = "sig ";
+        while (*h)
+            buf[n++] = *h++;
+        buf[n++] = '0' + sig / 10;
+        buf[n++] = '0' + sig % 10;
+        h = " addr ";
+        while (*h)
+            buf[n++] = *h++;
+        crash_put_hex(buf, n, (unsigned)(uintptr_t)info->si_addr);
+        h = " pc ";
+        while (*h)
+            buf[n++] = *h++;
+        crash_put_hex(buf, n, (unsigned)uc->uc_mcontext.arm_pc);
+        h = " lr ";
+        while (*h)
+            buf[n++] = *h++;
+        crash_put_hex(buf, n, (unsigned)uc->uc_mcontext.arm_lr);
+        buf[n++] = '\n';
+        write(fd, buf, n); // 先写下 PC/LR，万一扫栈越界也不丢
+        fsync(fd);
+        n = 0;
+        h = "stack:";
+        while (*h)
+            buf[n++] = *h++;
+        // 栈上看起来像代码地址的值（粗略的调用栈）
+        unsigned *sp = (unsigned *)uc->uc_mcontext.arm_sp;
+        unsigned lo = (unsigned)(uintptr_t)&__executable_start, hi = (unsigned)(uintptr_t)&etext;
+        int found = 0;
+        for (int i = 0; i < 512 && found < 24; ++i)
+        {
+            unsigned v = sp[i];
+            if (v >= lo && v < hi)
+            {
+                buf[n++] = ' ';
+                crash_put_hex(buf, n, v);
+                ++found;
+            }
+        }
+        buf[n++] = '\n';
+        write(fd, buf, n);
+        fsync(fd);
+        close(fd);
+    }
+    signal(sig, SIG_DFL);
+    raise(sig);
+}
+static void crash_handler_install()
+{
+    struct sigaction sa = {};
+    sa.sa_sigaction = crash_handler;
+    sa.sa_flags = SA_SIGINFO;
+    sigaction(SIGSEGV, &sa, NULL);
+    sigaction(SIGBUS, &sa, NULL);
+    sigaction(SIGILL, &sa, NULL);
+    sigaction(SIGABRT, &sa, NULL);
+    sigaction(SIGFPE, &sa, NULL);
+}
+
 int main()
 {
+    crash_handler_install();
     sleep(1); // Why?
     system("mkdir " GALLERY_PATH);
     pthread_mutex_init(&lv_mutex, NULL);

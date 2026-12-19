@@ -16,8 +16,8 @@ static int shown_palette = -1;
 static lv_obj_t *reading(lv_obj_t *parent, int x, const char *name, lv_color_t color)
 {
     lv_obj_t *box = ui_obj(parent);
-    lv_obj_set_size(box, 100, 18);
-    lv_obj_set_pos(box, x, 12);
+    lv_obj_set_size(box, 100, 20);
+    lv_obj_set_pos(box, x, 11);
     lv_obj_set_flex_flow(box, LV_FLEX_FLOW_ROW);
     lv_obj_set_flex_align(box, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
     lv_obj_set_style_pad_column(box, 4, 0);
@@ -26,7 +26,7 @@ static lv_obj_t *reading(lv_obj_t *parent, int x, const char *name, lv_color_t c
     lv_obj_set_style_radius(dot, 3, 0);
     lv_obj_set_style_bg_color(dot, color, 0);
     lv_obj_set_style_bg_opa(dot, LV_OPA_COVER, 0);
-    ui_label(box, &ui_font_cn10, UI_COLOR_SUB, name);
+    ui_label(box, &ui_font_cn12, UI_COLOR_SUB, name);
     return ui_label(box, &ui_font_num15, color, "--.-°");
 }
 
@@ -35,24 +35,24 @@ void hud_create()
     lv_obj_t *scr = lv_scr_act();
     // 右上角：色板
     chip_palette = ui_obj(scr);
-    lv_obj_set_size(chip_palette, LV_SIZE_CONTENT, 15);
+    lv_obj_set_size(chip_palette, LV_SIZE_CONTENT, 19);
     lv_obj_set_style_bg_color(chip_palette, lv_color_black(), 0);
     lv_obj_set_style_bg_opa(chip_palette, 115, 0);
-    lv_obj_set_style_radius(chip_palette, 8, 0);
+    lv_obj_set_style_radius(chip_palette, 10, 0);
     lv_obj_set_style_pad_hor(chip_palette, 5, 0);
     lv_obj_set_flex_flow(chip_palette, LV_FLEX_FLOW_ROW);
     lv_obj_set_flex_align(chip_palette, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
     lv_obj_set_style_pad_column(chip_palette, 4, 0);
     chip_bar = ui_palette_bar_create(chip_palette, 16, 6);
-    chip_name = ui_label(chip_palette, &ui_font_cn10, UI_COLOR_TEXT, "");
+    chip_name = ui_label(chip_palette, &ui_font_cn12, UI_COLOR_TEXT, "");
     lv_obj_align(chip_palette, LV_ALIGN_TOP_RIGHT, -6, 5);
 
     // 低电量提示（只在未充电且电量 ≤15% 时出现）
     chip_low = ui_obj(scr);
-    lv_obj_set_size(chip_low, LV_SIZE_CONTENT, 15);
+    lv_obj_set_size(chip_low, LV_SIZE_CONTENT, 19);
     lv_obj_set_style_bg_color(chip_low, lv_color_black(), 0);
     lv_obj_set_style_bg_opa(chip_low, 115, 0);
-    lv_obj_set_style_radius(chip_low, 8, 0);
+    lv_obj_set_style_radius(chip_low, 10, 0);
     lv_obj_set_style_pad_hor(chip_low, 5, 0);
     lv_obj_set_flex_flow(chip_low, LV_FLEX_FLOW_ROW);
     lv_obj_set_flex_align(chip_low, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);

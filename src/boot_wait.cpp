@@ -83,7 +83,7 @@ static void boot_ui_create(lv_obj_t *parent)
     lv_anim_set_repeat_count(&a, LV_ANIM_REPEAT_INFINITE);
     lv_anim_start(&a);
 
-    lbl_status = ui_label(boot_root, &ui_font_cn12, lv_color_hex(0xC8CCD8), "等待热成像模组连接…");
+    lbl_status = ui_label(boot_root, &ui_font_cn14, lv_color_hex(0xC8CCD8), "等待热成像模组连接…");
     lv_obj_set_width(lbl_status, 320);
     lv_obj_set_style_text_align(lbl_status, LV_TEXT_ALIGN_CENTER, 0);
     lv_obj_set_pos(lbl_status, 0, 180);

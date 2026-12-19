@@ -31,11 +31,13 @@ ascii_range = "0x20-0x7E"
 symbols = "0xF240,0xF241,0xF242,0xF243,0xF244,0xF0E7,0xF011,0xF053,0xF054"
 
 
-def run(name, size, font, extra=None, rng=ascii_range, sym=None):
+def run(name, size, font, extra=None, rng=ascii_range, sym=None, hint_strong=False):
     out = root / "src/fonts" / f"{name}.c"
     cmd = ["node", conv, "--bpp", "4", "--size", str(size), "--no-compress", "--format", "lvgl",
            "--lv-include", "lvgl.h", "-o", str(out),
            "--font", str(font), "-r", rng]
+    if hint_strong:
+        cmd += ["--autohint-strong"]  # 小字号汉字：笔画对齐到整像素，减少发虚
     if extra:
         cmd += ["--symbols", extra]
     if sym:
@@ -48,9 +50,10 @@ reg = font_dir / "NotoSansSC-Regular.otf"
 bold = font_dir / "NotoSansSC-Bold.otf"
 num = font_dir / "BarlowSemiCondensed-SemiBold.ttf"
 numb = font_dir / "BarlowSemiCondensed-Bold.ttf"
-run("ui_font_cn10", 10, reg, cjk, sym=symbols)
-run("ui_font_cn12", 12, reg, cjk, sym=symbols)
-run("ui_font_cn14b", 14, bold, cjk)
+# 中文不要小于 12px：320x240 屏上更小的汉字笔画会糊在一起
+run("ui_font_cn12", 12, reg, cjk, sym=symbols, hint_strong=True)
+run("ui_font_cn14", 14, reg, cjk, sym=symbols, hint_strong=True)
+run("ui_font_cn16b", 16, bold, cjk, hint_strong=True)
 run("ui_font_num11", 11, num, "°", sym=symbols)
 run("ui_font_num15", 15, num, "°")
 run("ui_font_num44", 44, numb, rng="0x20,0x30-0x39,0x3A,0x43,0x45,0x52")

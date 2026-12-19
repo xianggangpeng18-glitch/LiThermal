@@ -1,7 +1,7 @@
 /*******************************************************************************
  * Size: 15 px
  * Bpp: 4
- * Opts: --bpp 4 --size 15 --no-compress --format lvgl --lv-include lvgl.h -o E:\diy项目\热成像\LiThermal\src\fonts\ui_font_num15.c --font C:\Users\XIANGG~1\AppData\Local\Temp\claude\s\567621647746\scratchpad\fonts\BarlowSemiCondensed-SemiBold.ttf -r 0x20-0x7E --symbols °
+ * Opts: --bpp 4 --size 15 --no-compress --format lvgl --lv-include lvgl.h -o E:\diy项目\热成像\LiThermal\src\fonts\ui_font_num15.c --font C:\Users\xianggang\AppData\Local\Temp\claude\s\567621647746\scratchpad\fonts\BarlowSemiCondensed-SemiBold.ttf -r 0x20-0x7E --symbols °
  ******************************************************************************/
 
 #ifdef LV_LVGL_H_INCLUDE_SIMPLE

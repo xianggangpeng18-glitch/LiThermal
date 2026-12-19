@@ -1,7 +1,7 @@
 /*******************************************************************************
  * Size: 44 px
  * Bpp: 4
- * Opts: --bpp 4 --size 44 --no-compress --format lvgl --lv-include lvgl.h -o E:\diy项目\热成像\LiThermal\src\fonts\ui_font_num44.c --font C:\Users\XIANGG~1\AppData\Local\Temp\claude\s\567621647746\scratchpad\fonts\BarlowSemiCondensed-Bold.ttf -r 0x20,0x30-0x39,0x3A,0x43,0x45,0x52
+ * Opts: --bpp 4 --size 44 --no-compress --format lvgl --lv-include lvgl.h -o E:\diy项目\热成像\LiThermal\src\fonts\ui_font_num44.c --font C:\Users\xianggang\AppData\Local\Temp\claude\s\567621647746\scratchpad\fonts\BarlowSemiCondensed-Bold.ttf -r 0x20,0x30-0x39,0x3A,0x43,0x45,0x52
  ******************************************************************************/
 
 #ifdef LV_LVGL_H_INCLUDE_SIMPLE

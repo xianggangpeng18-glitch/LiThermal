@@ -28,8 +28,12 @@ typedef struct
     bool editing;
 } row_data_t;
 
+// 行被删除时释放数据，并清空指针：LVGL 删除过程中还会给这一行发 DEFOCUSED 等事件，
+// 之后的回调读到 NULL 直接返回，不能再碰已释放的内存（musl 会把空闲内存还给系统，一读就崩）
 static void row_free(lv_event_t *e)
 {
+    lv_obj_t *row = lv_event_get_target(e);
+    lv_obj_set_user_data(row, NULL);
     lv_mem_free(lv_event_get_user_data(e));
 }
 
@@ -49,7 +53,7 @@ static lv_obj_t *row_create(lv_obj_t *list, const char *name, row_type_t type, l
     lv_obj_set_style_border_width(row, 2, LV_STATE_EDITED);
     lv_obj_set_style_border_color(row, UI_COLOR_ACCENT, LV_STATE_EDITED);
 
-    lv_obj_t *lbl = ui_label(row, &ui_font_cn12, name_color, name);
+    lv_obj_t *lbl = ui_label(row, &ui_font_cn14, name_color, name);
     lv_obj_align(lbl, LV_ALIGN_LEFT_MID, 10, 0);
 
     row_data_t *d = (row_data_t *)lv_mem_alloc(sizeof(row_data_t));
@@ -77,6 +81,8 @@ static void switch_event(lv_event_t *e)
 {
     lv_obj_t *row = lv_event_get_target(e);
     row_data_t *d = (row_data_t *)lv_obj_get_user_data(row);
+    if (d == NULL)
+        return;
     bool v = !d->get_b();
     d->set_b(v);
     switch_draw(d->value, v, true);
@@ -108,6 +114,8 @@ lv_obj_t *slist_add_switch(lv_obj_t *list, const char *name, slist_get_bool_t ge
 static void choice_draw(lv_obj_t *row)
 {
     row_data_t *d = (row_data_t *)lv_obj_get_user_data(row);
+    if (d == NULL)
+        return;
     int v = d->get_i();
     if (v < 0 || v >= d->count)
         v = 0;
@@ -123,6 +131,8 @@ static void choice_draw(lv_obj_t *row)
 static void choice_set_editing(lv_obj_t *row, bool editing)
 {
     row_data_t *d = (row_data_t *)lv_obj_get_user_data(row);
+    if (d == NULL)
+        return;
     d->editing = editing;
     if (editing)
         lv_obj_add_state(row, LV_STATE_EDITED);
@@ -135,6 +145,8 @@ static void choice_event(lv_event_t *e)
 {
     lv_obj_t *row = lv_event_get_target(e);
     row_data_t *d = (row_data_t *)lv_obj_get_user_data(row);
+    if (d == NULL || row->being_deleted)
+        return;
     lv_group_t *g = (lv_group_t *)lv_obj_get_group(row);
     switch (lv_event_get_code(e))
     {
@@ -190,7 +202,7 @@ lv_obj_t *slist_add_choice(lv_obj_t *list, const char *name, const char *const *
     lv_obj_align(box, LV_ALIGN_RIGHT_MID, -10, 0);
     if (palette_preview)
         d->preview = ui_palette_bar_create(box, 26, 8);
-    d->value = ui_label(box, &ui_font_cn12, UI_COLOR_SUB, "");
+    d->value = ui_label(box, &ui_font_cn14, UI_COLOR_SUB, "");
     choice_draw(row);
     lv_obj_add_event_cb(row, choice_event, LV_EVENT_ALL, NULL);
     return row;
@@ -201,7 +213,7 @@ lv_obj_t *slist_add_action(lv_obj_t *list, const char *name, const char *value, 
 {
     lv_obj_t *row = row_create(list, name, ROW_ACTION, danger ? UI_COLOR_DANGER : UI_COLOR_TEXT);
     row_data_t *d = (row_data_t *)lv_obj_get_user_data(row);
-    d->value = ui_label(row, &ui_font_cn12, UI_COLOR_SUB, value);
+    d->value = ui_label(row, &ui_font_cn14, UI_COLOR_SUB, value);
     lv_obj_align(d->value, LV_ALIGN_RIGHT_MID, -10, 0);
     lv_obj_add_event_cb(row, cb, LV_EVENT_CLICKED, NULL);
     return row;
@@ -210,12 +222,14 @@ lv_obj_t *slist_add_action(lv_obj_t *list, const char *name, const char *value, 
 void slist_set_value_text(lv_obj_t *row, const char *text)
 {
     row_data_t *d = (row_data_t *)lv_obj_get_user_data(row);
+    if (d == NULL)
+        return;
     lv_label_set_text(d->value, text);
 }
 
 lv_obj_t *slist_add_note(lv_obj_t *list, const char *text)
 {
-    lv_obj_t *lbl = ui_label(list, &ui_font_cn10, UI_COLOR_HINT, text);
+    lv_obj_t *lbl = ui_label(list, &ui_font_cn12, UI_COLOR_HINT, text);
     lv_obj_set_width(lbl, ROW_W);
     lv_obj_set_style_text_align(lbl, LV_TEXT_ALIGN_CENTER, 0);
     lv_obj_set_style_text_line_space(lbl, 3, 0);
@@ -227,10 +241,10 @@ lv_obj_t *slist_add_note(lv_obj_t *list, const char *text)
 lv_obj_t *slist_create(lv_obj_t *card, const char *title)
 {
     ui_style_glass(card, 14, 235);
-    lv_obj_t *t = ui_label(card, &ui_font_cn14b, UI_COLOR_TEXT, title);
-    lv_obj_set_pos(t, 14, 8);
-    lv_obj_t *hint = ui_label(card, &ui_font_cn10, UI_COLOR_HINT, "菜单键返回");
-    lv_obj_align(hint, LV_ALIGN_TOP_RIGHT, -14, 11);
+    lv_obj_t *t = ui_label(card, &ui_font_cn16b, UI_COLOR_TEXT, title);
+    lv_obj_set_pos(t, 14, 6);
+    lv_obj_t *hint = ui_label(card, &ui_font_cn12, UI_COLOR_HINT, "菜单键返回");
+    lv_obj_align(hint, LV_ALIGN_TOP_RIGHT, -14, 10);
 
     lv_obj_t *list = ui_obj(card);
     lv_obj_set_pos(list, 8, 32);
@@ -258,6 +272,8 @@ void slist_refresh(lv_obj_t *list)
         if (!lv_obj_has_flag(row, LV_OBJ_FLAG_CLICKABLE))
             continue; // 说明文字
         row_data_t *d = (row_data_t *)lv_obj_get_user_data(row);
+        if (d == NULL)
+            continue;
         if (d->type == ROW_SWITCH)
             switch_draw(d->value, d->get_b(), true);
         else if (d->type == ROW_CHOICE)
@@ -279,7 +295,17 @@ void slist_leave(lv_obj_t *list)
         if (!lv_obj_has_flag(row, LV_OBJ_FLAG_CLICKABLE))
             continue;
         row_data_t *d = (row_data_t *)lv_obj_get_user_data(row);
-        if (d->type == ROW_CHOICE && d->editing)
+        if (d != NULL && d->type == ROW_CHOICE && d->editing)
             choice_set_editing(row, false);
+    }
+    // 卡片落下前先把所有行移出按键组：
+    // 否则删除时焦点会在一行行“正在删除”的对象之间跳，还会触发滚动动画
+    for (uint32_t i = 0; i < n; ++i)
+        lv_obj_clear_flag(lv_obj_get_child(list, i), LV_OBJ_FLAG_SCROLL_ON_FOCUS);
+    for (uint32_t i = 0; i < n; ++i)
+    {
+        lv_obj_t *row = lv_obj_get_child(list, i);
+        if (lv_obj_get_group(row))
+            lv_group_remove_obj(row);
     }
 }

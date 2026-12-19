@@ -24,9 +24,9 @@
 extern "C"
 {
 #endif
-    extern const lv_font_t ui_font_cn10;  // 中文 10px：副标题、提示
-    extern const lv_font_t ui_font_cn12;  // 中文 12px：列表、菜单
-    extern const lv_font_t ui_font_cn14b; // 中文 14px 粗：标题
+    extern const lv_font_t ui_font_cn12;  // 中文 12px：副标题、提示
+    extern const lv_font_t ui_font_cn14;  // 中文 14px：列表、菜单
+    extern const lv_font_t ui_font_cn16b; // 中文 16px 粗：标题
     extern const lv_font_t ui_font_num11; // 数字 11px
     extern const lv_font_t ui_font_num15; // 数字 15px：温度读数
     extern const lv_font_t ui_font_num44; // 数字 44px：REC

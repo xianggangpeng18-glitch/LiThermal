@@ -387,7 +387,7 @@ void createDeleteButton(lv_obj_t *parent)
     lv_obj_set_style_shadow_width(button, 10, 0);
     lv_obj_set_style_shadow_color(button, lv_color_black(), 0);
     lv_obj_set_style_shadow_opa(button, 120, 0);
-    lv_obj_t *label = ui_label(button, &ui_font_cn12, lv_color_white(), "删除");
+    lv_obj_t *label = ui_label(button, &ui_font_cn14, lv_color_white(), "删除");
     lv_obj_center(label);
     lv_obj_fade_in(button, 300, 0);
     lv_obj_set_user_data(button, NULL);

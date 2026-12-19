@@ -29,9 +29,9 @@ static void lv_ui_poweroff()
     lv_obj_set_style_clip_corner(mycardPower.obj, true, 0);
     if (lbl_power_off_prompt == NULL || (lv_obj_is_valid(lbl_power_off_prompt) == false))
     {
-        lv_obj_t *icon = ui_label(mycardPower.obj, &ui_font_cn12, UI_COLOR_ACCENT, LV_SYMBOL_POWER);
+        lv_obj_t *icon = ui_label(mycardPower.obj, &ui_font_cn14, UI_COLOR_ACCENT, LV_SYMBOL_POWER);
         lv_obj_align(icon, LV_ALIGN_LEFT_MID, 12, -1);
-        lbl_power_off_prompt = ui_label(mycardPower.obj, &ui_font_cn12, UI_COLOR_TEXT, "");
+        lbl_power_off_prompt = ui_label(mycardPower.obj, &ui_font_cn14, UI_COLOR_TEXT, "");
         lv_obj_align(lbl_power_off_prompt, LV_ALIGN_LEFT_MID, 32, -1);
         power_bar = ui_obj(mycardPower.obj);
         lv_obj_set_size(power_bar, 0, 3);

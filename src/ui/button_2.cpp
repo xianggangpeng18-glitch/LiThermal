@@ -1,4 +1,5 @@
 #include <my_main.h>
+#include "ui_theme.h"
 
 // 处理中键按下事件
 #define MENU_BUTTON_2_BOX_WIDHT 230
@@ -13,21 +14,28 @@ static bool close_for_opening_submenu = false;
 static int selected_menu_number = -1;
 static bool expanded = false;
 
+static lv_obj_t *menu_sub_label[3];
+static void menu_sub_refresh(int i);
+
 void event_button_clicked_cb(lv_event_t *e)
 {
     lv_obj_t *target = lv_event_get_target(e);
     int code = e->code;
+    int id = reinterpret_cast<int>(e->user_data);
     switch (code)
     {
     case LV_EVENT_CLICKED:
-        selected_menu_number = reinterpret_cast<int>(e->user_data);
+        selected_menu_number = id;
         close_for_opening_submenu = true;
         break;
     case LV_EVENT_FOCUSED:
+        menu_sub_refresh(id);
+        lv_obj_fade_in(menu_sub_label[id], 300, 0);
         if (expanded)
             lv_anim_size(target, MENU_BUTTON_2_BUTTON_WIDTH_FOCUSED, MENU_BUTTON_2_BUTTON_HEIGHT_FOCUSED, 500, 0);
         break;
     case LV_EVENT_DEFOCUSED:
+        lv_obj_fade_out(menu_sub_label[id], 200, 0);
         if (expanded)
             lv_anim_size(target, MENU_BUTTON_2_BUTTON_WIDTH_DEFAULT, MENU_BUTTON_2_BUTTON_HEIGHT_DEFAULT, 500, 0);
         break;
@@ -36,106 +44,71 @@ void event_button_clicked_cb(lv_event_t *e)
     }
 }
 
+// 选中卡片下方的小字：相册张数 / 当前色板 / 亮度
+static void menu_sub_refresh(int i)
+{
+    if (menu_sub_label[i] == NULL || !lv_obj_is_valid(menu_sub_label[i]))
+        return;
+    if (i == 0)
+        lv_label_set_text_fmt(menu_sub_label[i], "%d 张", getTotalImages());
+    else if (i == 1)
+        lv_label_set_text(menu_sub_label[i], ui_palette_names[globalSettings.colorPalette % UI_PALETTE_COUNT]);
+    else
+        lv_label_set_text_fmt(menu_sub_label[i], "亮度 %d%%", (int)globalSettings.brightness * 100 / 255);
+}
+
+static lv_obj_t *menu_card(lv_obj_t *parent, int id, const char *icon, const char *name)
+{
+    lv_obj_t *btn = lv_btn_create(parent);
+    lv_obj_remove_style_all(btn);
+    lv_obj_set_size(btn, MENU_BUTTON_2_BUTTON_WIDTH_DEFAULT, MENU_BUTTON_2_BUTTON_HEIGHT_DEFAULT);
+    lv_obj_add_flag(btn, LV_OBJ_FLAG_SCROLL_ON_FOCUS);
+    lv_obj_clear_flag(btn, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_style_radius(btn, 12, 0);
+    lv_obj_set_style_bg_opa(btn, LV_OPA_COVER, 0);
+    lv_obj_set_style_bg_color(btn, UI_COLOR_CARD, 0);
+    lv_obj_set_style_text_color(btn, UI_COLOR_SUB, 0);
+    // 选中：琥珀描边 + 发光 + 暖色渐变底
+    lv_obj_set_style_bg_color(btn, lv_color_hex(0x3B2A1B), LV_STATE_FOCUSED);
+    lv_obj_set_style_bg_grad_color(btn, lv_color_hex(0x261B12), LV_STATE_FOCUSED);
+    lv_obj_set_style_bg_grad_dir(btn, LV_GRAD_DIR_VER, LV_STATE_FOCUSED);
+    lv_obj_set_style_border_width(btn, 2, LV_STATE_FOCUSED);
+    lv_obj_set_style_border_color(btn, UI_COLOR_ACCENT, LV_STATE_FOCUSED);
+    lv_obj_set_style_shadow_width(btn, 14, LV_STATE_FOCUSED);
+    lv_obj_set_style_shadow_color(btn, UI_COLOR_ACCENT, LV_STATE_FOCUSED);
+    lv_obj_set_style_shadow_opa(btn, 140, LV_STATE_FOCUSED);
+    lv_obj_set_style_text_color(btn, UI_COLOR_ACCENT, LV_STATE_FOCUSED);
+
+    lv_obj_t *ic = lv_label_create(btn); // 图标颜色继承按钮的 text_color
+    lv_label_set_text(ic, icon);
+    lv_obj_set_style_text_font(ic, &ui_font_fontawesome24, 0);
+    lv_obj_align(ic, LV_ALIGN_TOP_MID, 0, 16);
+
+    lv_obj_t *nm = ui_label(btn, &ui_font_cn12, lv_color_hex(0xDADDE5), name);
+    lv_obj_align(nm, LV_ALIGN_TOP_MID, 0, 52);
+
+    menu_sub_label[id] = ui_label(btn, &ui_font_cn10, UI_COLOR_SUB, "");
+    lv_obj_align(menu_sub_label[id], LV_ALIGN_TOP_MID, 0, 72);
+    lv_obj_set_style_opa(menu_sub_label[id], 0, 0);
+
+    lv_obj_add_event_cb(btn, event_button_clicked_cb, LV_EVENT_ALL, reinterpret_cast<void *>(id));
+    return btn;
+}
+
 void menu_button_2_construct(lv_obj_t *parent)
 {
+    lv_obj_remove_style_all(parent);
+    ui_style_glass(parent, 16, 230);
     lv_obj_set_align(parent, LV_ALIGN_TOP_MID);
     lv_obj_set_flex_flow(parent, LV_FLEX_FLOW_ROW);
     lv_obj_set_flex_align(parent, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_END, LV_FLEX_ALIGN_END);
-    lv_obj_clear_flag(parent, LV_OBJ_FLAG_SCROLLABLE); /// Flags
-    lv_obj_set_style_bg_opa(parent, 160, LV_PART_MAIN | LV_STATE_DEFAULT);
-    lv_obj_set_style_border_width(parent, 0, 0);
-
-    lv_obj_t *ui_Button2 = lv_btn_create(parent);
-    lv_obj_set_width(ui_Button2, MENU_BUTTON_2_BUTTON_WIDTH_DEFAULT);
-    lv_obj_set_height(ui_Button2, MENU_BUTTON_2_BUTTON_HEIGHT_DEFAULT);
-    lv_obj_set_x(ui_Button2, -69);
-    lv_obj_set_y(ui_Button2, 2);
-    lv_obj_set_align(ui_Button2, LV_ALIGN_TOP_MID);
-    lv_obj_add_flag(ui_Button2, LV_OBJ_FLAG_SCROLL_ON_FOCUS); /// Flags
-    lv_obj_clear_flag(ui_Button2, LV_OBJ_FLAG_SCROLLABLE);    /// Flags
-    lv_obj_set_style_bg_color(ui_Button2, lv_color_hex(0x282B30), LV_PART_MAIN | LV_STATE_DEFAULT);
-    lv_obj_set_style_bg_opa(ui_Button2, 255, LV_PART_MAIN | LV_STATE_DEFAULT);
-    lv_obj_set_style_bg_color(ui_Button2, lv_color_hex(0x0081B3), LV_PART_MAIN | LV_STATE_FOCUSED);
-    lv_obj_set_style_bg_opa(ui_Button2, 255, LV_PART_MAIN | LV_STATE_FOCUSED);
-
-    lv_obj_t *ui_Label4 = lv_label_create(ui_Button2);
-    lv_obj_set_width(ui_Label4, LV_SIZE_CONTENT);  /// 1
-    lv_obj_set_height(ui_Label4, LV_SIZE_CONTENT); /// 1
-    lv_obj_set_align(ui_Label4, LV_ALIGN_TOP_MID);
-    lv_label_set_text(ui_Label4, "");
-    lv_obj_set_style_text_font(ui_Label4, &ui_font_fontawesome24, LV_PART_MAIN | LV_STATE_DEFAULT);
-
-    lv_obj_t *ui_Label5 = lv_label_create(ui_Button2);
-    lv_obj_set_width(ui_Label5, LV_SIZE_CONTENT);  /// 1
-    lv_obj_set_height(ui_Label5, LV_SIZE_CONTENT); /// 1
-    lv_obj_set_x(ui_Label5, 0);
-    lv_obj_set_y(ui_Label5, 40);
-    lv_obj_set_align(ui_Label5, LV_ALIGN_TOP_MID);
-    lv_label_set_text(ui_Label5, "相册");
-    lv_obj_set_style_text_font(ui_Label5, &ui_font_chinese16, LV_PART_MAIN | LV_STATE_DEFAULT);
-
-    lv_obj_t *ui_Button3 = lv_btn_create(parent);
-    lv_obj_set_width(ui_Button3, MENU_BUTTON_2_BUTTON_WIDTH_DEFAULT);
-    lv_obj_set_height(ui_Button3, MENU_BUTTON_2_BUTTON_HEIGHT_DEFAULT);
-    lv_obj_set_x(ui_Button3, -1);
-    lv_obj_set_y(ui_Button3, 3);
-    lv_obj_set_align(ui_Button3, LV_ALIGN_TOP_MID);
-    lv_obj_add_flag(ui_Button3, LV_OBJ_FLAG_SCROLL_ON_FOCUS); /// Flags
-    lv_obj_clear_flag(ui_Button3, LV_OBJ_FLAG_SCROLLABLE);    /// Flags
-    lv_obj_set_style_bg_color(ui_Button3, lv_color_hex(0x282B30), LV_PART_MAIN | LV_STATE_DEFAULT);
-    lv_obj_set_style_bg_opa(ui_Button3, 255, LV_PART_MAIN | LV_STATE_DEFAULT);
-    lv_obj_set_style_bg_color(ui_Button3, lv_color_hex(0xBB9100), LV_PART_MAIN | LV_STATE_FOCUSED);
-    lv_obj_set_style_bg_opa(ui_Button3, 255, LV_PART_MAIN | LV_STATE_FOCUSED);
-
-    lv_obj_t *ui_Label6 = lv_label_create(ui_Button3);
-    lv_obj_set_width(ui_Label6, LV_SIZE_CONTENT);  /// 1
-    lv_obj_set_height(ui_Label6, LV_SIZE_CONTENT); /// 1
-    lv_obj_set_align(ui_Label6, LV_ALIGN_TOP_MID);
-    lv_label_set_text(ui_Label6, "");
-    lv_obj_set_style_text_font(ui_Label6, &ui_font_fontawesome24, LV_PART_MAIN | LV_STATE_DEFAULT);
-
-    lv_obj_t *ui_Label7 = lv_label_create(ui_Button3);
-    lv_obj_set_width(ui_Label7, LV_SIZE_CONTENT);  /// 1
-    lv_obj_set_height(ui_Label7, LV_SIZE_CONTENT); /// 1
-    lv_obj_set_x(ui_Label7, 0);
-    lv_obj_set_y(ui_Label7, 40);
-    lv_obj_set_align(ui_Label7, LV_ALIGN_TOP_MID);
-    lv_label_set_text(ui_Label7, "相机\n设置");
-    lv_obj_set_style_text_font(ui_Label7, &ui_font_chinese16, LV_PART_MAIN | LV_STATE_DEFAULT);
-
-    lv_obj_t *ui_Button4 = lv_btn_create(parent);
-    lv_obj_set_width(ui_Button4, MENU_BUTTON_2_BUTTON_WIDTH_DEFAULT);
-    lv_obj_set_height(ui_Button4, MENU_BUTTON_2_BUTTON_HEIGHT_DEFAULT);
-    lv_obj_set_x(ui_Button4, 67);
-    lv_obj_set_y(ui_Button4, 3);
-    lv_obj_set_align(ui_Button4, LV_ALIGN_TOP_MID);
-    lv_obj_add_flag(ui_Button4, LV_OBJ_FLAG_SCROLL_ON_FOCUS); /// Flags
-    lv_obj_clear_flag(ui_Button4, LV_OBJ_FLAG_SCROLLABLE);    /// Flags
-    lv_obj_set_style_bg_color(ui_Button4, lv_color_hex(0x282B30), LV_PART_MAIN | LV_STATE_DEFAULT);
-    lv_obj_set_style_bg_opa(ui_Button4, 255, LV_PART_MAIN | LV_STATE_DEFAULT);
-    lv_obj_set_style_bg_color(ui_Button4, lv_color_hex(0x960000), LV_PART_MAIN | LV_STATE_FOCUSED);
-    lv_obj_set_style_bg_opa(ui_Button4, 255, LV_PART_MAIN | LV_STATE_FOCUSED);
-
-    lv_obj_t *ui_Label8 = lv_label_create(ui_Button4);
-    lv_obj_set_width(ui_Label8, LV_SIZE_CONTENT);  /// 1
-    lv_obj_set_height(ui_Label8, LV_SIZE_CONTENT); /// 1
-    lv_obj_set_align(ui_Label8, LV_ALIGN_TOP_MID);
-    lv_label_set_text(ui_Label8, "");
-    lv_obj_set_style_text_font(ui_Label8, &ui_font_fontawesome24, LV_PART_MAIN | LV_STATE_DEFAULT);
-
-    lv_obj_t *ui_Label9 = lv_label_create(ui_Button4);
-    lv_obj_set_width(ui_Label9, LV_SIZE_CONTENT);  /// 1
-    lv_obj_set_height(ui_Label9, LV_SIZE_CONTENT); /// 1
-    lv_obj_set_x(ui_Label9, 0);
-    lv_obj_set_y(ui_Label9, 40);
-    lv_obj_set_align(ui_Label9, LV_ALIGN_TOP_MID);
-    lv_label_set_text(ui_Label9, "系统\n设置");
-    lv_obj_set_style_text_font(ui_Label9, &ui_font_chinese16, LV_PART_MAIN | LV_STATE_DEFAULT);
-
-    // events
-    lv_obj_add_event_cb(ui_Button2, event_button_clicked_cb, LV_EVENT_ALL, reinterpret_cast<void *>(0));
-    lv_obj_add_event_cb(ui_Button3, event_button_clicked_cb, LV_EVENT_ALL, reinterpret_cast<void *>(1));
-    lv_obj_add_event_cb(ui_Button4, event_button_clicked_cb, LV_EVENT_ALL, reinterpret_cast<void *>(2));
+    lv_obj_set_style_pad_bottom(parent, 12, 0);
+    lv_obj_set_style_pad_column(parent, 8, 0);
+    lv_obj_clear_flag(parent, LV_OBJ_FLAG_SCROLLABLE);
+    // 图标沿用原字体里的 相册 / 相机 / 齿轮
+    menu_card(parent, 0, "\xEF\x80\xBE", "相册");
+    menu_card(parent, 1, "\xEF\x80\xB0", "相机设置");
+    menu_card(parent, 2, "\xEF\x80\x93", "系统设置");
 }
 
 static void card_menuPage_create()

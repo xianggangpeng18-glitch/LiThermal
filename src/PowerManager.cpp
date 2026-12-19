@@ -89,58 +89,57 @@ static int serialWrite(int fd, uint8_t command)
 #define SERIAL_CMD_USBMODE_DIRECT 0x13
 #define SERIAL_CMD_IS_CHARGING 0x59
 
+/// @brief 发送一个命令字节并读取固定长度的应答
+/// 原实现的问题：
+///  1. 写命令后立即 tcflush(TCIOFLUSH)，可能把还没发出去的命令或已收到的应答清掉；
+///  2. read() 只调用一次，2 字节应答可能只读到 1 字节，剩下的字节会被下一次
+///     isCharging() 当成充电状态读走，导致数据错位；
+///  3. 用 char 拼接，低字节 >= 0x80 时符号扩展成负数，约一半电压值被丢弃。
+/// @return 成功读到 len 字节返回 true
+static bool serialTransact(uint8_t command, uint8_t *buf, int len)
+{
+    if (serial_fd <= 0)
+        return false;
+    tcflush(serial_fd, TCIFLUSH); // 发送前清掉接收缓冲区里的残留字节
+    if (!serialWrite(serial_fd, command))
+        return false;
+    int got = 0;
+    while (got < len)
+    {
+        fd_set set;
+        struct timeval timeout;
+        FD_ZERO(&set);
+        FD_SET(serial_fd, &set);
+        timeout.tv_sec = 0;
+        timeout.tv_usec = 150000;
+        int select_result = select(serial_fd + 1, &set, NULL, NULL, &timeout);
+        if (select_result <= 0)
+            return false; // 出错或超时
+        int n = read(serial_fd, buf + got, len - got);
+        if (n <= 0)
+            return false;
+        got += n;
+    }
+    return true;
+}
+
+/// @return 电池电压(mV)，失败或数值不合理时返回 -1
 int16_t PowerManager_getBatteryVoltage()
 {
-    char buf[2];
-    int len = -1;
-    int16_t result = 0;
-    serialWrite(serial_fd, SERIAL_CMD_READ_ADC);
-    tcflush(serial_fd, TCIOFLUSH); // Flush serial buffer
-    /*author: https://stackoverflow.com/a/2918709 */
-    fd_set set;
-    struct timeval timeout;
-    FD_ZERO(&set);           /* clear the set */
-    FD_SET(serial_fd, &set); /* add our file descriptor to the set */
-    timeout.tv_sec = 0;
-    timeout.tv_usec = 100000;
-
-    int select_result = select(serial_fd + 1, &set, NULL, NULL, &timeout);
-    if (select_result == -1)
-        return -1; /* an error accured */
-    else if (select_result == 0)
-        return -1; /* a timeout occured */
-    else
-        len = read(serial_fd, buf, 2);
-
-    if (len < 0)
+    uint8_t buf[2];
+    if (!serialTransact(SERIAL_CMD_READ_ADC, buf, 2))
         return -1;
-    result = buf[0];
-    result <<= 8;
-    result |= buf[1];
-    return result;
+    int result = ((int)buf[0] << 8) | buf[1];
+    if (result < 2500 || result > 4600) // 单节锂电不可能的数值视为读错
+        return -1;
+    return (int16_t)result;
 }
 
 bool PowerManager_isCharging()
 {
-    char buf = 0;
-    serialWrite(serial_fd, SERIAL_CMD_IS_CHARGING);
-    // tcflush(serial_fd, TCIOFLUSH); // Flush serial buffer
-    /*author: https://stackoverflow.com/a/2918709 */
-    fd_set set;
-    struct timeval timeout;
-    FD_ZERO(&set);           /* clear the set */
-    FD_SET(serial_fd, &set); /* add our file descriptor to the set */
-    timeout.tv_sec = 0;
-    timeout.tv_usec = 100000;
-
-    int select_result = select(serial_fd + 1, &set, NULL, NULL, &timeout);
-    if (select_result == -1)
-        return false; /* an error accured */
-    else if (select_result == 0)
-        return false; /* a timeout occured */
-    else
-        read(serial_fd, &buf, 1);
-
+    uint8_t buf = 0;
+    if (!serialTransact(SERIAL_CMD_IS_CHARGING, &buf, 1))
+        return false;
     return (buf == 1);
 }
 

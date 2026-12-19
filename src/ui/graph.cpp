@@ -1,3 +1,4 @@
+#include "ui_theme.h"
 #include <my_main.h>
 
 #include <math.h>
@@ -57,7 +58,7 @@ public:
             }
             lbl_title = lv_label_create(_chart_widget);
 
-            lv_obj_set_style_text_font(lbl_title, &ui_font_chinese16, 0);
+            lv_obj_set_style_text_font(lbl_title, &ui_font_cn10, 0);
             lv_label_set_text(lbl_title, title);
             lv_obj_set_style_bg_color(lbl_title, lv_palette_main(LV_PALETTE_BLUE_GREY), 0);
             lv_obj_set_style_bg_opa(lbl_title, LV_OPA_30, 0);
@@ -96,7 +97,10 @@ void MyChart::init(lv_obj_t *parent, uint16_t width, uint16_t height, uint16_t d
     lv_obj_set_size(_chart_widget, width, height);
     lv_chart_set_update_mode(_chart_widget, LV_CHART_UPDATE_MODE_SHIFT);
     lv_chart_set_point_count(_chart_widget, width);
-    lv_obj_set_style_line_width(_chart_widget, 1, LV_PART_ITEMS);
+    lv_obj_set_style_line_width(_chart_widget, 2, LV_PART_ITEMS);
+    lv_obj_set_style_line_color(_chart_widget, lv_color_white(), LV_PART_MAIN); // 网格线
+    lv_obj_set_style_line_opa(_chart_widget, 22, LV_PART_MAIN);
+    lv_chart_set_div_line_count(_chart_widget, 3, 0);
     lv_chart_set_range(_chart_widget, LV_CHART_AXIS_PRIMARY_Y, 0, 1000);
     lv_chart_set_range(_chart_widget, LV_CHART_AXIS_SECONDARY_Y, 0, 1000);
     lv_chart_set_type(_chart_widget, LV_CHART_TYPE_LINE);
@@ -104,8 +108,8 @@ void MyChart::init(lv_obj_t *parent, uint16_t width, uint16_t height, uint16_t d
     lv_obj_set_style_bg_opa(_chart_widget, 0, 0);
     lv_obj_set_style_border_width(_chart_widget, 0, 0);
 
-    _series = lv_chart_add_series(_chart_widget, lv_palette_main(LV_PALETTE_BLUE), LV_CHART_AXIS_PRIMARY_Y);
-    _series2 = lv_chart_add_series(_chart_widget, lv_palette_main(LV_PALETTE_RED), LV_CHART_AXIS_SECONDARY_Y);
+    _series = lv_chart_add_series(_chart_widget, UI_COLOR_COLD, LV_CHART_AXIS_PRIMARY_Y);
+    _series2 = lv_chart_add_series(_chart_widget, UI_COLOR_HOT, LV_CHART_AXIS_SECONDARY_Y);
     lv_chart_set_all_value(_chart_widget, _series, default_value);
     lv_chart_set_all_value(_chart_widget, _series2, default_value);
 
@@ -201,16 +205,20 @@ MyChart chart;
 MyCard card;
 #define CARD_SIZE_SMALL_WIDTH 120
 #define CARD_SIZE_LARGE_WIDTH 240
-#define CARD_SIZE_HEIGHT 120
+#define CARD_SIZE_HEIGHT 92
+// 避开顶部状态标签和底部读数条
+#define GRAPH_TOP_Y 24
+#define GRAPH_BOTTOM_Y (240 - 36 - CARD_SIZE_HEIGHT)
+#define GRAPH_MARGIN_X 6
 
 #define GRAPH_SIZE_SMALL false
 #define GRAPH_SIZE_LAEGE true
 static bool is_showed = false;
 static int graph_hide_pos[4][2] = {
-    {-260, 10},
-    {330, 10},
-    {330, 240 - CARD_SIZE_HEIGHT - 10},
-    {-260, 240 - CARD_SIZE_HEIGHT - 10},
+    {-260, GRAPH_TOP_Y},
+    {330, GRAPH_TOP_Y},
+    {330, GRAPH_BOTTOM_Y},
+    {-260, GRAPH_BOTTOM_Y},
 };
 
 static void setGraphPosition(int new_pos)
@@ -219,21 +227,21 @@ static void setGraphPosition(int new_pos)
     if (globalSettings.graphSize == GRAPH_SIZE_SMALL)
     {
         if (new_pos == 1 || new_pos == 2)
-            x = 320 - CARD_SIZE_SMALL_WIDTH - 10;
+            x = 320 - CARD_SIZE_SMALL_WIDTH - GRAPH_MARGIN_X;
         else
-            x = 10;
+            x = GRAPH_MARGIN_X;
     }
     else
     {
         if (new_pos == 1 || new_pos == 2)
-            x = 320 - CARD_SIZE_LARGE_WIDTH - 10;
+            x = 320 - CARD_SIZE_LARGE_WIDTH - GRAPH_MARGIN_X;
         else
-            x = 10;
+            x = GRAPH_MARGIN_X;
     }
     if (new_pos == 2 || new_pos == 3)
-        y = 240 - CARD_SIZE_HEIGHT - 10;
+        y = GRAPH_BOTTOM_Y;
     else
-        y = 10;
+        y = GRAPH_TOP_Y;
     card.move(x, y);
 }
 
@@ -308,8 +316,7 @@ void widget_graph_updateSettings()
 void widget_graph_create()
 {
     card.create(lv_scr_act(), 10, 10, CARD_SIZE_SMALL_WIDTH, CARD_SIZE_HEIGHT);
-    lv_obj_set_style_pad_all(card.obj, 0, 0);
-    lv_obj_set_style_bg_opa(card.obj, 192, 0);
+    ui_style_glass(card.obj, 12, 200);
     lv_obj_clear_flag(card.obj, LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_set_style_clip_corner(card.obj, true, 0);
     chart.init(card.obj, CARD_SIZE_LARGE_WIDTH, CARD_SIZE_HEIGHT, graph_data_interval_table[globalSettings.graphRefreshInterval], 0, getGraphData, graph_data_interval_table[globalSettings.graphRefreshInterval]);

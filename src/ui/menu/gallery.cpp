@@ -1,4 +1,5 @@
 #include <my_main.h>
+#include "ui_theme.h"
 
 static lv_obj_t *image_obj[5];
 static lv_color_t canvas_buffer[5][240 * 180];
@@ -99,6 +100,16 @@ static void image_obj_render(int obj_id)
     }
 }
 
+// 相册里每张卡片：圆角、黑底，不留内边距（子对象 0 是画布，1 是删除按钮，不能多加子对象）
+static void gallery_card_style(lv_obj_t *obj)
+{
+    lv_obj_set_style_radius(obj, 10, 0);
+    lv_obj_set_style_border_width(obj, 0, 0);
+    lv_obj_set_style_pad_all(obj, 0, 0);
+    lv_obj_set_style_bg_color(obj, lv_color_black(), 0);
+    lv_obj_set_style_bg_opa(obj, LV_OPA_COVER, 0);
+}
+
 static void image_obj_create()
 {
     canvas_draw_dsc.angle = 0;
@@ -131,6 +142,7 @@ static void image_obj_create()
         lv_obj_align(image_obj[i], LV_ALIGN_LEFT_MID, image_pos_x_lut[i], image_pos_y_lut[i]);
         lv_obj_set_style_opa(image_obj[i], 0, 0);
         lv_obj_set_style_clip_corner(image_obj[i], true, 0);
+        gallery_card_style(image_obj[i]);
         lv_obj_t *canvas_img = lv_canvas_create(image_obj[i]);
         lv_canvas_set_buffer(canvas_img, canvas_buffer[i], 240, 180, LV_IMG_CF_TRUE_COLOR);
         lv_obj_center(canvas_img);
@@ -147,6 +159,7 @@ static void image_obj_create()
     lv_obj_align(image_obj[4], LV_ALIGN_LEFT_MID, GALLERY_POS_RIGHT_X, 0);
     lv_obj_set_style_opa(image_obj[4], 0, 0);
     lv_obj_set_style_clip_corner(image_obj[4], true, 0);
+    gallery_card_style(image_obj[4]);
     lv_obj_t *canvas_img = lv_canvas_create(image_obj[4]);
     lv_canvas_set_buffer(canvas_img, canvas_buffer[4], 240, 180, LV_IMG_CF_TRUE_COLOR);
     lv_obj_center(canvas_img);
@@ -184,7 +197,7 @@ static void image_obj_slide_left()
         centerImageID = 1;
     else
         centerImageID += 1;
-    lv_label_set_text_fmt(lbl_fileid, "%d/%d", centerImageID, totalImages);
+    lv_label_set_text_fmt(lbl_fileid, "%d / %d", centerImageID, totalImages);
 
     for (int i = 1; i < 4 - image_spare_left; ++i)
     {
@@ -222,7 +235,7 @@ static void image_obj_slide_right()
         centerImageID = totalImages;
     else
         centerImageID -= 1;
-    lv_label_set_text_fmt(lbl_fileid, "%d/%d", centerImageID, totalImages);
+    lv_label_set_text_fmt(lbl_fileid, "%d / %d", centerImageID, totalImages);
 
     for (int i = 0; i < 3 - image_spare_left; ++i)
     {
@@ -281,7 +294,7 @@ static void image_obj_del_current()
         image_src_id[spare_obj] = getPrevImage(image_src_id[image_pointer_left]);
         image_obj_render(spare_obj);
     }
-    lv_label_set_text_fmt(lbl_fileid, "%d/%d", centerImageID, totalImages);
+    lv_label_set_text_fmt(lbl_fileid, "%d / %d", centerImageID, totalImages);
 
     for (int i = 0; i < 3 - image_spare_left; ++i)
     {
@@ -365,13 +378,17 @@ static void full_screen_hide()
 void createDeleteButton(lv_obj_t *parent)
 {
     lv_obj_t *button = lv_btn_create(parent);
-    lv_obj_set_size(button, 70, 40);
-    lv_obj_align(button, LV_ALIGN_BOTTOM_RIGHT, 0, 0);
-    lv_obj_set_style_bg_color(button, lv_color_hex(0xf44336), 0);
-    lv_obj_t *label = lv_label_create(button);
-    lv_obj_set_style_text_font(label, &ui_font_ali24, 0);
-    lv_label_set_text(label, "删除");
-    lv_obj_set_align(label, LV_ALIGN_RIGHT_MID);
+    lv_obj_remove_style_all(button);
+    lv_obj_set_size(button, 64, 28);
+    lv_obj_align(button, LV_ALIGN_BOTTOM_RIGHT, -8, -8);
+    lv_obj_set_style_radius(button, 14, 0);
+    lv_obj_set_style_bg_color(button, lv_color_hex(0xE0483A), 0);
+    lv_obj_set_style_bg_opa(button, LV_OPA_COVER, 0);
+    lv_obj_set_style_shadow_width(button, 10, 0);
+    lv_obj_set_style_shadow_color(button, lv_color_black(), 0);
+    lv_obj_set_style_shadow_opa(button, 120, 0);
+    lv_obj_t *label = ui_label(button, &ui_font_cn12, lv_color_white(), "删除");
+    lv_obj_center(label);
     lv_obj_fade_in(button, 300, 0);
     lv_obj_set_user_data(button, NULL);
     lv_obj_add_event_cb(button, [](lv_event_t *e)
@@ -379,7 +396,7 @@ void createDeleteButton(lv_obj_t *parent)
         if (e->target->user_data == NULL)
         {
             lv_label_set_text(lv_obj_get_child(e->target, 0), "确认删除");
-            lv_anim_size(e->target, 120, 40);
+            lv_anim_size(e->target, 92, 28);
             e->target->user_data = (void*)0x00000004;
         }
         else if (e->target->user_data == (void*)0x00000004)
@@ -398,6 +415,9 @@ void menu_gallery_show()
     if (totalImages == 0)
     {
         current_mode = MODE_MAINPAGE;
+        LOCKLV();
+        ui_toast("相册里还没有照片");
+        UNLOCKLV();
         return;
     }
     if (totalImages < 4)
@@ -410,15 +430,13 @@ void menu_gallery_show()
     }
     image_obj_create();
     LOCKLV();
-    card_gallery.create(lv_layer_top(), 0, GALLERY_CARD_HIDE_Y, 120, 33, LV_ALIGN_TOP_MID);
+    card_gallery.create(lv_layer_top(), 0, GALLERY_CARD_HIDE_Y, 96, 33, LV_ALIGN_TOP_MID);
     card_gallery.show(CARD_ANIM_NONE);
     card_gallery.move(0, GALLERY_CARD_SHOW_Y);
-    lv_obj_clear_flag(card_gallery.obj, LV_OBJ_FLAG_SCROLLABLE); /// Flags
-    lv_obj_set_style_bg_opa(card_gallery.obj, 128, LV_PART_MAIN | LV_STATE_DEFAULT);
-    lv_obj_set_style_border_width(card_gallery.obj, 0, 0);
-    lbl_fileid = lv_label_create(card_gallery.obj);
-    lv_obj_set_align(lbl_fileid, LV_ALIGN_TOP_MID);
-    lv_label_set_text_fmt(lbl_fileid, "%d/%d", centerImageID, totalImages);
+    ui_style_glass(card_gallery.obj, 12, 210);
+    lbl_fileid = ui_label(card_gallery.obj, &ui_font_num15, UI_COLOR_TEXT, "");
+    lv_obj_align(lbl_fileid, LV_ALIGN_BOTTOM_MID, 0, -1);
+    lv_label_set_text_fmt(lbl_fileid, "%d / %d", centerImageID, totalImages);
     UNLOCKLV();
     current_state = GALLERY_STATE_LIST;
     HAL::key_press_event[2] = false; // 菜单按钮事件

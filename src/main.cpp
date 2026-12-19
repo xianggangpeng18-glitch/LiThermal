@@ -55,6 +55,7 @@ void *thread_app_func(void *)
         LOCKLV();
         ui_crosshairs_updatePos();
         widget_graph_check_visibility();
+        hud_update();
         UNLOCKLV();
         usleep(40000);
     }
@@ -79,6 +80,7 @@ int main()
     waitboot_scr_load(lv_scr_act());
     widget_graph_create();
     ui_crosshairs_create();
+    hud_create();
     pthread_create(&thread_ui, NULL, thread_ui_func, NULL);
     cameraUtils.initHTTPClient();
     pthread_create(&thread_app, NULL, thread_app_func, NULL);

@@ -1,4 +1,5 @@
 #include "my_main.h"
+#include "ui_theme.h"
 
 // 主界面滚动滚轮为调节亮度
 // 跳过lvgl焦点策略，直接在hal线程调节，并弹出亮度条实时反馈
@@ -24,12 +25,19 @@ void ui_brightnessSlider_create()
     lv_obj_set_x(ui_brightnessSlider, UI_BRIGHTNESSBAR_X_HIDE);
     lv_obj_set_y(ui_brightnessSlider, UI_BRIGHTNESSBAR_Y);
     lv_obj_set_align(ui_brightnessSlider, LV_ALIGN_RIGHT_MID);
-    lv_obj_set_style_radius(ui_brightnessSlider, 8, LV_PART_MAIN | LV_STATE_DEFAULT);
-    lv_obj_set_style_bg_color(ui_brightnessSlider, lv_color_hex(0xFFE99A), LV_PART_MAIN | LV_STATE_DEFAULT);
-    lv_obj_set_style_bg_opa(ui_brightnessSlider, 80, LV_PART_MAIN | LV_STATE_DEFAULT);
+    // 深色玻璃槽 + 暖色渐变填充（动画、位置与原来一致）
+    lv_obj_set_style_radius(ui_brightnessSlider, 12, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_bg_color(ui_brightnessSlider, UI_COLOR_PANEL, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_bg_opa(ui_brightnessSlider, 225, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_border_width(ui_brightnessSlider, 1, LV_PART_MAIN);
+    lv_obj_set_style_border_color(ui_brightnessSlider, lv_color_white(), LV_PART_MAIN);
+    lv_obj_set_style_border_opa(ui_brightnessSlider, 20, LV_PART_MAIN);
+    lv_obj_set_style_pad_all(ui_brightnessSlider, 4, LV_PART_MAIN);
 
-    lv_obj_set_style_radius(ui_brightnessSlider, 0, LV_PART_INDICATOR | LV_STATE_DEFAULT);
-    lv_obj_set_style_bg_color(ui_brightnessSlider, lv_color_hex(0xFFFFFF), LV_PART_INDICATOR | LV_STATE_DEFAULT);
+    lv_obj_set_style_radius(ui_brightnessSlider, 8, LV_PART_INDICATOR | LV_STATE_DEFAULT);
+    lv_obj_set_style_bg_color(ui_brightnessSlider, lv_color_hex(0xFFE29A), LV_PART_INDICATOR | LV_STATE_DEFAULT);
+    lv_obj_set_style_bg_grad_color(ui_brightnessSlider, UI_COLOR_ACCENT, LV_PART_INDICATOR | LV_STATE_DEFAULT);
+    lv_obj_set_style_bg_grad_dir(ui_brightnessSlider, LV_GRAD_DIR_VER, LV_PART_INDICATOR | LV_STATE_DEFAULT);
     lv_obj_set_style_bg_opa(ui_brightnessSlider, 255, LV_PART_INDICATOR | LV_STATE_DEFAULT);
 
     lv_obj_t *ui_Label4 = lv_label_create(ui_brightnessSlider);
@@ -37,7 +45,7 @@ void ui_brightnessSlider_create()
     lv_obj_set_y(ui_Label4, -8);
     lv_obj_set_align(ui_Label4, LV_ALIGN_BOTTOM_MID);
     lv_label_set_text(ui_Label4, "");
-    lv_obj_set_style_text_color(ui_Label4, lv_color_hex(0x000000), LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_text_color(ui_Label4, lv_color_hex(0x3A2410), LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_opa(ui_Label4, 200, 0);
     lv_obj_set_style_text_font(ui_Label4, &ui_font_fontawesome16, LV_PART_MAIN | LV_STATE_DEFAULT);
 }

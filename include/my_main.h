@@ -70,3 +70,7 @@ void widget_graph_check_visibility();
 void ui_crosshairs_create();
 void ui_crosshairs_updatePos();
 void ui_crosshairs_updateVisibility();
+
+// 主画面叠加层（色板标签、低电量提示、底部读数）
+void hud_create();
+void hud_update();

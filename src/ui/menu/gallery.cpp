@@ -365,9 +365,19 @@ static void probe_update()
     lv_label_set_text(probe_tag, buf);
     lv_obj_update_layout(probe_tag);
     int w = lv_obj_get_width(probe_tag);
-    int x = px + 12 + w > 316 ? px - 12 - w : px + 12;
-    lv_obj_set_pos(probe_tag, x, LV_CLAMP(2, py - 24, 240 - 46));
+    // 读数放在十字右下方（照片自带的中心温度标签在右上方，避免重叠）
+    int x = px + 10 + w > 316 ? px - 10 - w : px + 10;
+    int y = py + 8 + 22 > 238 ? py - 30 : py + 8;
+    lv_obj_set_pos(probe_tag, x, y);
+}
+
+// 操作提示：在顶部显示 3 秒后淡出，切换方向时再出现
+static void probe_hint_show()
+{
     lv_label_set_text(probe_hint, probe_vertical ? "旋钮：上下移动  ·  录像键：切换左右" : "旋钮：左右移动  ·  录像键：切换上下");
+    lv_anim_del(probe_hint, NULL);
+    lv_obj_set_style_opa(probe_hint, LV_OPA_COVER, 0);
+    lv_obj_fade_out(probe_hint, 400, 3000);
 }
 
 static void probe_create(int id)
@@ -395,8 +405,9 @@ static void probe_create(int id)
     lv_obj_set_style_radius(probe_hint, 9, 0);
     lv_obj_set_style_pad_hor(probe_hint, 8, 0);
     lv_obj_set_style_pad_ver(probe_hint, 2, 0);
-    lv_obj_align(probe_hint, LV_ALIGN_BOTTOM_MID, 0, -6);
+    lv_obj_align(probe_hint, LV_ALIGN_TOP_MID, 0, 6);
     probe_update();
+    probe_hint_show();
     lv_obj_fade_in(probe_root, 400, 300);
 }
 
@@ -623,7 +634,8 @@ void menu_gallery_loop(bool has_hal_go_back_event)
             HAL::key_press_event[2] = false;
             LOCKLV();
             probe_vertical = !probe_vertical;
-            probe_update();
+            if (probe_root != NULL)
+                probe_hint_show();
             UNLOCKLV();
         }
         if (HAL::key_press_event[3])

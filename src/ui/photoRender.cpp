@@ -1,5 +1,7 @@
-// 拍照后处理：模组给的 JPEG 只有 160x120 且压缩很重，这里改用同时保存的原始温度数据
-// 重新生成 320x240 的照片：温度先双线性插值再上色（比放大彩色图更细腻），并叠加测温标注
+// 拍照后处理：模组给的 JPEG 只有 160x120 且压缩很重。
+// 底图改用快门瞬间屏幕上的 320x240 视频帧：这台测体温版模组的原始温度数据经过了平滑，
+// 而且 32~35℃ 之间有断档，直接上色会丢失细节、出现色块（实测键盘按键轮廓完全消失）；
+// 原始数据只用来读温度、定位最高/最低温点
 #include "my_main.h"
 #include "ui_theme.h"
 #include "photoRender.h"
@@ -13,6 +15,21 @@ extern "C" const lv_img_dsc_t marker_min;
 
 static float raw[PHOTO_RAW_W * PHOTO_RAW_H];
 static lv_color_t photo_buf[OUT_W * OUT_H];
+static bool frame_grabbed = false;
+extern uint8_t IR_frame_buffer[320 * 240 * 4]; // videoPlayer.cpp：当前显示的视频帧
+extern volatile uint32_t IR_frame_count;
+
+void photo_grab_frame()
+{
+    frame_grabbed = false;
+    if (!cameraUtils.connected || IR_frame_count == 0)
+        return;
+    const uint32_t *src = (const uint32_t *)IR_frame_buffer;
+    uint32_t *dst = (uint32_t *)photo_buf;
+    for (int i = 0; i < OUT_W * OUT_H; ++i)
+        dst[i] = src[i] | 0xFF000000;
+    frame_grabbed = true;
+}
 
 bool photo_raw_load(const char *raw_path, float *out)
 {
@@ -97,14 +114,14 @@ bool photo_render_from_raw(const char *name)
         span = 1.0f;
     }
 
-    // 色板查找表
+    // 色板查找表（色标用；没有视频帧时也用它给原始数据上色）
     int pal = globalSettings.colorPalette % UI_PALETTE_COUNT;
     static lv_color_t lut[256];
     for (int i = 0; i < 256; ++i)
         lut[i] = ui_palette_color(pal, i);
 
-    // 温度双线性插值到 320x240 再上色
-    for (int y = 0; y < OUT_H; ++y)
+    // 没抓到视频帧时：温度双线性插值到 320x240 再上色
+    for (int y = 0; y < OUT_H && !frame_grabbed; ++y)
     {
         float sy = (y + 0.5f) * 0.5f - 0.5f;
         if (sy < 0)
@@ -186,6 +203,7 @@ bool photo_render_from_raw(const char *name)
 
     lv_obj_del(cv);
     UNLOCKLV();
+    frame_grabbed = false;
 
     // 先写临时文件再改名，避免写到一半断电留下坏图
     char tmp[176];

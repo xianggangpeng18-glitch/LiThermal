@@ -3,9 +3,13 @@
 #define PHOTO_RAW_W 160
 #define PHOTO_RAW_H 120
 
-// 读取 <name>.raw，按当前色板渲染成 320x240 照片（带最高/最低温标记、中心温度、色标、发射率），
-// 覆盖写入 <name>.jpeg。失败返回 false（保留模组原来的照片）。
-// 在非 LVGL 线程调用，内部会短暂 LOCKLV。
+// 按下快门的瞬间调用：把屏幕上正在显示的 320x240 视频帧存下来作为照片底图
+// （视频经过模组的细节增强，比原始温度数据清晰得多）
+void photo_grab_frame();
+
+// 生成照片 <name>.jpeg：底图用 photo_grab_frame() 抓的视频帧（没抓到时才用原始温度数据上色），
+// 再叠加最高/最低温标记、中心温度、色标、发射率（温度均取自 <name>.raw）。
+// 失败返回 false（保留模组原来的照片）。在非 LVGL 线程调用，内部会短暂 LOCKLV。
 bool photo_render_from_raw(const char *name);
 
 // 读取原始温度数据到 out[PHOTO_RAW_W * PHOTO_RAW_H]

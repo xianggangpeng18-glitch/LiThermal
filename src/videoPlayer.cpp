@@ -4,6 +4,7 @@
 #include "videoCodec.h"
 VideoPlayer videoPlayer;
 uint8_t IR_frame_buffer[320 * 240 * 4];
+volatile uint32_t IR_frame_count = 0; // 已解码到 IR_frame_buffer 的帧数（拍照时判断画面是否有效）
 pthread_t thread_image_ref;
 static sem_t sem_video;
 #define CMD_NONE 0
@@ -142,6 +143,7 @@ void *thread_refresh_image(void *)
             av_image_copy_to_buffer(IR_frame_buffer, sizeof(IR_frame_buffer),
                                     (const uint8_t *const *)frame->data, (const int *)frame->linesize,
                                     AV_PIX_FMT_RGBA, frame->width, frame->height, 1);
+            ++IR_frame_count;
             av_frame_free(&frame);
             LOCKLV();
             if (lv_obj_get_style_opa(videoPlayer.img_obj, 0) == 0)

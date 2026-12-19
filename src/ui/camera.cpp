@@ -100,8 +100,9 @@ void camera_take_photo_from_stream()
             UNLOCKLV();
             return;
         }
+        photo_grab_frame(); // 先抓快门瞬间的画面，再去取温度数据（HTTP 需要一点时间）
         cameraUtils.readJpegWithExtra(name);
-        // 用原始温度数据重新生成清晰的照片；失败时保留模组给的那张
+        // 视频帧做底图 + 原始数据的测温标注，生成 320x240 照片；失败时保留模组给的那张
         if (!photo_render_from_raw(name))
             printf("photo_render_from_raw failed, keep module jpeg\n");
     }

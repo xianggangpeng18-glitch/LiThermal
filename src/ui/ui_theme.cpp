@@ -191,8 +191,9 @@ void ui_battery_set(lv_obj_t *battery, int percent, bool charging)
 {
     if (battery == NULL || !lv_obj_is_valid(battery))
         return;
+    bool unknown = percent < 0; // 充电中但还不知道电量：电量条画满，文字显示 --%
     if (percent < 0)
-        percent = 0;
+        percent = 100;
     if (percent > 100)
         percent = 100;
     lv_color_t col = charging ? UI_COLOR_OK : (percent <= 15 ? lv_palette_main(LV_PALETTE_RED) : UI_COLOR_TEXT);
@@ -230,7 +231,10 @@ void ui_battery_set(lv_obj_t *battery, int percent, bool charging)
         lv_obj_set_style_bg_opa(level, LV_OPA_COVER, 0);
     }
     lv_obj_t *txt = lv_obj_get_child(battery, 2);
-    lv_label_set_text_fmt(txt, "%d%%", percent);
+    if (unknown)
+        lv_label_set_text(txt, "--%");
+    else
+        lv_label_set_text_fmt(txt, "%d%%", percent);
     lv_obj_set_style_text_color(txt, col, 0);
 }
 

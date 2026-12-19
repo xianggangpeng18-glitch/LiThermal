@@ -17,6 +17,11 @@
 #define BATTERY_LOAD_COMP_MV 0
 // 充电时电压会虚高，查表前减去此值(mV)
 #define BATTERY_CHARGE_COMP_MV 150
+// 充电时测得电压超过此值(mV)就不可信了（实测插着 USB 可到 4.6~4.7V），
+// 这时电量保持充电前的数值，只显示充电状态
+#define BATTERY_CHARGE_TRUST_MV 4300
+// 不充电时超过此值视为读错
+#define BATTERY_MAX_VALID_MV 4400
 // 低电量阈值(%)：低于此值电量显示为红色
 #define BATTERY_LOW_PERCENT 15
 // 低电压自动关机：滤波后电压低于此值(mV)并持续 N 秒(未充电)，则关机保护电池。设为 0 关闭
@@ -107,7 +112,7 @@ static void battery_card_construct(lv_obj_t *parent)
 
 static void battery_card_update_label()
 {
-    if (lbl_battery == NULL || lv_obj_is_valid(lbl_battery) == false || shown_percent < 0)
+    if (lbl_battery == NULL || lv_obj_is_valid(lbl_battery) == false || (shown_percent < 0 && !shown_charging))
         return;
     ui_battery_set(lbl_battery, shown_percent, shown_charging);
 }
@@ -138,18 +143,33 @@ static bool battery_sample()
     int mv = PowerManager_getBatteryVoltage();
     if (mv <= 0)
         return false;
-    int v = filter_voltage(mv + BATTERY_VOLTAGE_OFFSET_MV);
-    int comp = charging ? v - BATTERY_CHARGE_COMP_MV : v + BATTERY_LOAD_COMP_MV;
-    int percent = voltage_to_percent(comp);
+    mv += BATTERY_VOLTAGE_OFFSET_MV;
+    if (!charging && mv > BATTERY_MAX_VALID_MV)
+        return false;
+    // 充电状态变化时清空滤波，避免充电时的虚高电压带到放电里（反之亦然）
+    static bool last_charging = false;
+    if (charging != last_charging)
+    {
+        last_charging = charging;
+        median_count = 0;
+        median_pos = 0;
+        filtered_mv = -1;
+    }
+    int v = filter_voltage(mv);
+    int percent;
+    if (charging && v > BATTERY_CHARGE_TRUST_MV)
+        percent = shown_percent; // 电压不可信：保持充电前的电量（还没有时为 -1，显示 --%）
+    else
+        percent = voltage_to_percent(charging ? v - BATTERY_CHARGE_COMP_MV : v + BATTERY_LOAD_COMP_MV);
 
     // 防抖：放电时电量只降不升，充电时只升不降，避免数字来回跳
     // 首次采样或充电状态切换时直接采用新值
-    bool keep_trend = (shown_percent >= 0 && charging == shown_charging);
+    bool keep_trend = (shown_percent >= 0 && percent >= 0 && charging == shown_charging);
     if (keep_trend && !charging && percent > shown_percent)
         percent = shown_percent;
     if (keep_trend && charging && percent < shown_percent)
         percent = shown_percent;
-    if (charging && percent >= 100 && v < 4150)
+    if (charging && percent >= 100)
         percent = 99; // 还在恒流阶段，不显示满电
 
     // 低电压保护

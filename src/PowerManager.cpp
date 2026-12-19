@@ -130,15 +130,8 @@ int16_t PowerManager_getBatteryVoltage()
     if (!serialTransact(SERIAL_CMD_READ_ADC, buf, 2))
         return -1;
     int result = ((int)buf[0] << 8) | buf[1];
-    {   // 调试：记录电源芯片返回的原始值（tmpfs，不写 SD 卡）
-        FILE *f = fopen("/tmp/battery_raw", "w");
-        if (f)
-        {
-            fprintf(f, "%02x %02x %d\n", buf[0], buf[1], result);
-            fclose(f);
-        }
-    }
-    if (result < 2500 || result > 4600) // 单节锂电不可能的数值视为读错
+    // 充电时测到的电压会被充电电路抬高（实测可到 4.6~4.7V），上限放宽，由上层判断
+    if (result < 2500 || result > 5500) // 超出范围视为读错
         return -1;
     return (int16_t)result;
 }

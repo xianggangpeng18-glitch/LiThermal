@@ -11,7 +11,7 @@
 #define BATTERY_SAMPLE_TICKS 40
 // 电压校准偏移(mV)：单片机测的是它自己的供电电压，可能比电池两端低（经过二极管/LDO）。
 // 校准方法：万用表量电池两端电压，减去屏幕显示的电压，把差值填到这里。
-#define BATTERY_VOLTAGE_OFFSET_MV 0
+#define BATTERY_VOLTAGE_OFFSET_MV 15  // 实测：万用表 3.770V，屏幕 3.75~3.76V
 // 带载压降补偿(mV)：工作时电流会把电压拉低，测得电压 + 此值后再查表。
 // 校准方法：充满后拔掉充电器开机，若显示明显低于 100%，适当调大。
 #define BATTERY_LOAD_COMP_MV 0
@@ -21,8 +21,8 @@
 #define BATTERY_LOW_PERCENT 15
 // 低电压自动关机：滤波后电压低于此值(mV)并持续 N 秒(未充电)，则关机保护电池。设为 0 关闭
 // 电池放电截止约 3.0V，建议 3200（留 0.2V 余量，赶在保护板硬断电之前正常关机）。
-// 注意：实机显示过 2.70V，说明读数可能有偏差，先默认关闭；校准好 BATTERY_VOLTAGE_OFFSET_MV 后再改成 3200
-#define BATTERY_CUTOFF_MV 0
+// 已校准（偏移 +15mV），启用 3200mV 低压关机
+#define BATTERY_CUTOFF_MV 3200
 #define BATTERY_CUTOFF_SECONDS 15
 // -----------------------------------------
 

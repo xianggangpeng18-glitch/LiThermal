@@ -1,4 +1,4 @@
-// 主画面叠加层：右上角色板标签 / 低电量提示、底部 最高·平均·最低 读数
+// 主画面叠加层：右上角色板标签 / 低电量提示、右侧温度色标、底部 最高·平均·最低 读数
 // 中心温度由热成像模组自己叠加在视频里（左上角），这里不重复绘制
 #include "my_main.h"
 #include "ui_theme.h"
@@ -12,6 +12,20 @@ static lv_obj_t *chip_low = NULL, *chip_low_bat = NULL;
 static lv_obj_t *bottom = NULL;
 static lv_obj_t *val_max = NULL, *val_avg = NULL, *val_min = NULL;
 static int shown_palette = -1;
+static lv_obj_t *scale = NULL, *scale_bar = NULL, *scale_max = NULL, *scale_min = NULL;
+static int scale_palette = -1;
+
+// 色标两端的温度小标签：半透明黑底，便于在亮画面上看清
+static lv_obj_t *scale_label(lv_obj_t *parent, lv_color_t color)
+{
+    lv_obj_t *l = ui_label(parent, &ui_font_num11, color, "--.-");
+    lv_obj_set_style_bg_color(l, lv_color_black(), 0);
+    lv_obj_set_style_bg_opa(l, 130, 0);
+    lv_obj_set_style_radius(l, 4, 0);
+    lv_obj_set_style_pad_hor(l, 3, 0);
+    lv_obj_set_style_pad_ver(l, 1, 0);
+    return l;
+}
 
 static lv_obj_t *reading(lv_obj_t *parent, int x, const char *name, lv_color_t color)
 {
@@ -59,6 +73,24 @@ void hud_create()
     chip_low_bat = ui_battery_create(chip_low);
     lv_obj_add_flag(chip_low, LV_OBJ_FLAG_HIDDEN);
 
+    // 右侧温度色标：色带上端=画面最高温，下端=最低温（模组按画面温度范围自动拉伸色板）
+    scale = ui_obj(scr);
+    lv_obj_set_size(scale, 40, 172);
+    lv_obj_align(scale, LV_ALIGN_TOP_RIGHT, -4, 28);
+    scale_max = scale_label(scale, UI_COLOR_HOT);
+    lv_obj_align(scale_max, LV_ALIGN_TOP_RIGHT, 0, 0);
+    lv_obj_t *frame = ui_obj(scale);
+    lv_obj_set_size(frame, 10, 132);
+    lv_obj_align(frame, LV_ALIGN_TOP_RIGHT, -2, 19);
+    lv_obj_set_style_bg_color(frame, lv_color_black(), 0);
+    lv_obj_set_style_bg_opa(frame, 140, 0);
+    lv_obj_set_style_radius(frame, 3, 0);
+    scale_bar = ui_palette_bar_create(frame, 6, 128);
+    lv_obj_center(scale_bar);
+    scale_min = scale_label(scale, UI_COLOR_COLD);
+    lv_obj_align(scale_min, LV_ALIGN_BOTTOM_RIGHT, 0, 0);
+    lv_obj_add_flag(scale, LV_OBJ_FLAG_HIDDEN);
+
     // 底部读数条
     bottom = lv_img_create(scr);
     lv_img_set_src(bottom, &hud_shade_bottom);
@@ -92,7 +124,27 @@ void hud_update()
         lv_obj_move_foreground(bottom);
         lv_obj_move_foreground(chip_palette);
         lv_obj_move_foreground(chip_low);
+        lv_obj_move_foreground(scale);
     }
+
+    // 曲线图表放在右侧时让开，避免重叠
+    bool graph_right = globalSettings.enableGraph && (globalSettings.graphPos == 1 || globalSettings.graphPos == 2);
+    if (main_page && readable && globalSettings.showScaleBar && !graph_right)
+    {
+        lv_obj_clear_flag(scale, LV_OBJ_FLAG_HIDDEN);
+        if ((int)globalSettings.colorPalette != scale_palette)
+        {
+            scale_palette = globalSettings.colorPalette;
+            ui_palette_bar_set(scale_bar, scale_palette);
+        }
+        char buf[16];
+        snprintf(buf, sizeof(buf), "%.1f", cameraUtils.lastResult.maxTemperature);
+        lv_label_set_text(scale_max, buf);
+        snprintf(buf, sizeof(buf), "%.1f", cameraUtils.lastResult.minTemperature);
+        lv_label_set_text(scale_min, buf);
+    }
+    else
+        lv_obj_add_flag(scale, LV_OBJ_FLAG_HIDDEN);
 
     if (main_page && readable)
     {

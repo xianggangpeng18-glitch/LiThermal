@@ -1,5 +1,6 @@
 #include <my_main.h>
 #include "ui_theme.h"
+#include "photoRender.h"
 
 static lv_obj_t *image_obj[5];
 static lv_color_t canvas_buffer[5][240 * 180];
@@ -67,6 +68,15 @@ static photo_type_t getPhotoType(int id)
     return PHOTO_TYPE_SCREENSHOT;
 }
 
+// 按图片实际宽度算缩放：新照片 320x240，旧照片和录像封面 160x120
+static uint16_t zoom_to_width(const char *path, int target_w)
+{
+    lv_img_header_t header;
+    if (lv_img_decoder_get_info(path, &header) != LV_RES_OK || header.w == 0)
+        return 256 * target_w / 160;
+    return 256 * target_w / header.w;
+}
+
 /// @brief 渲染图像/视频缩略图到canvas
 /// @param obj_id 对应canvas在image_obj中的位置
 extern "C" const lv_img_dsc_t clapperboard;
@@ -81,7 +91,7 @@ static void image_obj_render(int obj_id)
     switch (getPhotoType(image_src_id[obj_id]))
     {
     case PHOTO_TYPE_RAW_CAPTURE:
-        canvas_draw_dsc.zoom = 128 * 3;
+        canvas_draw_dsc.zoom = zoom_to_width(filename_buffer, 240);
         lv_canvas_draw_img(obj_canvas, 0, 0, filename_buffer, &canvas_draw_dsc);
         break;
     case PHOTO_TYPE_SCREENSHOT:
@@ -89,7 +99,7 @@ static void image_obj_render(int obj_id)
         lv_canvas_draw_img(obj_canvas, 0, 0, filename_buffer, &canvas_draw_dsc);
         break;
     case PHOTO_TYPE_VIDEO:
-        canvas_draw_dsc.zoom = 128 * 3;
+        canvas_draw_dsc.zoom = zoom_to_width(filename_buffer, 240);
         lv_canvas_draw_img(obj_canvas, 0, 0, filename_buffer, &canvas_draw_dsc);
         canvas_draw_dsc.zoom = 256;
         lv_canvas_draw_img(obj_canvas, 10, 10, &clapperboard, &canvas_draw_dsc);
@@ -324,6 +334,91 @@ static void image_obj_close()
 }
 /////////////////////////////////////////////// 相册全屏显示控件
 lv_obj_t *ffmpeg_fullscreen = NULL;
+
+// ---- 全屏照片测温：转旋钮移动十字光标，录像键切换左右/上下，显示光标处温度 ----
+static float probe_raw[PHOTO_RAW_W * PHOTO_RAW_H];
+static lv_obj_t *probe_root = NULL, *probe_h = NULL, *probe_v = NULL, *probe_tag = NULL, *probe_hint = NULL;
+static int probe_x = PHOTO_RAW_W / 2, probe_y = PHOTO_RAW_H / 2;
+static bool probe_vertical = false;
+
+static lv_obj_t *probe_line(lv_obj_t *parent, int w, int h)
+{
+    lv_obj_t *o = ui_obj(parent);
+    lv_obj_set_size(o, w, h);
+    lv_obj_set_style_bg_color(o, lv_color_white(), 0);
+    lv_obj_set_style_bg_opa(o, LV_OPA_COVER, 0);
+    lv_obj_set_style_outline_color(o, lv_color_black(), 0);
+    lv_obj_set_style_outline_width(o, 1, 0);
+    lv_obj_set_style_outline_opa(o, 140, 0);
+    return o;
+}
+
+static void probe_update()
+{
+    if (probe_root == NULL)
+        return;
+    int px = probe_x * 2 + 1, py = probe_y * 2 + 1;
+    lv_obj_set_pos(probe_h, px - 9, py);
+    lv_obj_set_pos(probe_v, px, py - 9);
+    char buf[16];
+    snprintf(buf, sizeof(buf), "%.1f°", probe_raw[probe_y * PHOTO_RAW_W + probe_x]);
+    lv_label_set_text(probe_tag, buf);
+    lv_obj_update_layout(probe_tag);
+    int w = lv_obj_get_width(probe_tag);
+    int x = px + 12 + w > 316 ? px - 12 - w : px + 12;
+    lv_obj_set_pos(probe_tag, x, LV_CLAMP(2, py - 24, 240 - 46));
+    lv_label_set_text(probe_hint, probe_vertical ? "旋钮：上下移动  ·  录像键：切换左右" : "旋钮：左右移动  ·  录像键：切换上下");
+}
+
+static void probe_create(int id)
+{
+    char path[128];
+    sprintf(path, GALLERY_PATH "/CAP%05d.raw", id);
+    if (!photo_raw_load(path, probe_raw))
+        return;
+    probe_x = PHOTO_RAW_W / 2;
+    probe_y = PHOTO_RAW_H / 2;
+    probe_vertical = false;
+    probe_root = ui_obj(lv_layer_top());
+    lv_obj_set_size(probe_root, 320, 240);
+    probe_h = probe_line(probe_root, 19, 1);
+    probe_v = probe_line(probe_root, 1, 19);
+    probe_tag = ui_label(probe_root, &ui_font_num15, UI_COLOR_ACCENT, "");
+    lv_obj_set_style_bg_color(probe_tag, lv_color_black(), 0);
+    lv_obj_set_style_bg_opa(probe_tag, 160, 0);
+    lv_obj_set_style_radius(probe_tag, 5, 0);
+    lv_obj_set_style_pad_hor(probe_tag, 5, 0);
+    lv_obj_set_style_pad_ver(probe_tag, 1, 0);
+    probe_hint = ui_label(probe_root, &ui_font_cn12, UI_COLOR_TEXT, "");
+    lv_obj_set_style_bg_color(probe_hint, lv_color_black(), 0);
+    lv_obj_set_style_bg_opa(probe_hint, 150, 0);
+    lv_obj_set_style_radius(probe_hint, 9, 0);
+    lv_obj_set_style_pad_hor(probe_hint, 8, 0);
+    lv_obj_set_style_pad_ver(probe_hint, 2, 0);
+    lv_obj_align(probe_hint, LV_ALIGN_BOTTOM_MID, 0, -6);
+    probe_update();
+    lv_obj_fade_in(probe_root, 400, 300);
+}
+
+static void probe_move(int dir)
+{
+    if (probe_root == NULL)
+        return;
+    if (probe_vertical)
+        probe_y = LV_CLAMP(0, probe_y + dir * 2, PHOTO_RAW_H - 1);
+    else
+        probe_x = LV_CLAMP(0, probe_x + dir * 2, PHOTO_RAW_W - 1);
+    probe_update();
+}
+
+static void probe_destroy()
+{
+    if (probe_root == NULL)
+        return;
+    lv_obj_fade_out(probe_root, 300, 0);
+    lv_obj_del_delayed(probe_root, 300);
+    probe_root = probe_h = probe_v = probe_tag = probe_hint = NULL;
+}
 static void full_screen_show(int id)
 {
     photo_type_t type = getPhotoType(id);
@@ -352,14 +447,13 @@ static void full_screen_show(int id)
         sprintf(file_name_buffer, GALLERY_PATH "/CAP%05d.jpeg", id);
         ffmpeg_fullscreen = lv_canvas_create(lv_layer_top());
         lv_canvas_set_buffer(ffmpeg_fullscreen, canvas_fullscreen_buffer, 320, 240, LV_IMG_CF_TRUE_COLOR);
-        if (type == PHOTO_TYPE_RAW_CAPTURE)
-            canvas_draw_dsc.zoom = 256 * 2 + 2;
-        else
-            canvas_draw_dsc.zoom = 256;
+        canvas_draw_dsc.zoom = zoom_to_width(file_name_buffer, 320);
         lv_canvas_draw_img(ffmpeg_fullscreen, 0, 0, file_name_buffer, &canvas_draw_dsc);
         lv_obj_fade_in(ffmpeg_fullscreen, 500, 0);
     }
     lv_obj_center(ffmpeg_fullscreen);
+    if (type == PHOTO_TYPE_RAW_CAPTURE)
+        probe_create(id); // 有原始温度数据的照片可以逐点测温
     current_state = GALLERY_STATE_FULLSCREEN;
 }
 
@@ -367,6 +461,7 @@ static void full_screen_hide()
 {
     if (ffmpeg_fullscreen == NULL)
         return;
+    probe_destroy();
     lv_obj_fade_out(ffmpeg_fullscreen, 500, 0);
     lv_obj_del_delayed(ffmpeg_fullscreen, 500);
     ffmpeg_fullscreen = NULL;
@@ -516,17 +611,21 @@ void menu_gallery_loop(bool has_hal_go_back_event)
         }
         break;
     case GALLERY_STATE_FULLSCREEN:
-        if (last_encoder_direction > 0)
+        if (last_encoder_direction != 0)
         {
-            // TODO: FastForward
+            LOCKLV();
+            probe_move(last_encoder_direction > 0 ? 1 : -1);
+            UNLOCKLV();
             last_encoder_direction = 0;
         }
-        else if (last_encoder_direction < 0)
+        if (HAL::key_press_event[2])
         {
-            // TODO: Rewind
-            last_encoder_direction = 0;
+            HAL::key_press_event[2] = false;
+            LOCKLV();
+            probe_vertical = !probe_vertical;
+            probe_update();
+            UNLOCKLV();
         }
-        HAL::key_press_event[2] = false;
         if (HAL::key_press_event[3])
         {
             HAL::key_press_event[3] = false;
@@ -534,6 +633,7 @@ void menu_gallery_loop(bool has_hal_go_back_event)
             full_screen_hide();
             UNLOCKLV();
         }
+        break; // 原来这里漏了 break，会落到下面的菜单分支
     case GALLERY_STATE_MENU:
         if (last_encoder_direction > 0)
         {

@@ -54,6 +54,7 @@ public:
     void setCenterMeasure(bool en);
     void calibrateManually();
     void set4117Cursor(bool min, bool max);
+    void setMeasureParams(int emissivity100, int distanceCm); // 发射率(×100)、测温距离(厘米)
 };
 
 extern CameraUtils cameraUtils;

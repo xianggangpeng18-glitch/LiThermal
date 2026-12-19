@@ -109,6 +109,17 @@ void ui_palette_bar_set(lv_obj_t *bar, int palette)
 {
     lv_img_dsc_t *dsc = lv_canvas_get_img(bar);
     int w = dsc->header.w, h = dsc->header.h;
+    if (h > w) // 竖条：上热下冷
+    {
+        for (int y = 0; y < h; ++y)
+        {
+            lv_color_t c = ui_palette_color(palette, 255 - y * 255 / (h - 1));
+            for (int x = 0; x < w; ++x)
+                lv_canvas_set_px_color(bar, x, y, c);
+        }
+        lv_obj_invalidate(bar);
+        return;
+    }
     for (int x = 0; x < w; ++x)
     {
         lv_color_t c = ui_palette_color(palette, w > 1 ? x * 255 / (w - 1) : 0);

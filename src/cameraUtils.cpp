@@ -257,6 +257,30 @@ void CameraUtils::calibrateManually()
     cli.Put("/ISAPI/Image/channels/1/ManualShutterCorrect", "", "application/xml");
 }
 
+// 改模组测温参数里的发射率和距离：读出 basicParam，只替换这两行再写回
+void CameraUtils::setMeasureParams(int emissivity100, int distanceCm)
+{
+    auto res = cli.Get("/ISAPI/Thermal/channels/1/thermometry/basicParam");
+    if (!(res && res->status == 200))
+        return;
+    std::string body = res->body;
+    char buf[64];
+    snprintf(buf, sizeof(buf), "<emissivity>%d.%02d</emissivity>", emissivity100 / 100, emissivity100 % 100);
+    size_t a = body.find("<emissivity>"), b = body.find("</emissivity>");
+    if (a != std::string::npos && b != std::string::npos && b > a)
+        body.replace(a, b + 13 - a, buf);
+    snprintf(buf, sizeof(buf), "<distance>%d</distance>", distanceCm);
+    a = body.find("<distance>");
+    b = body.find("</distance>");
+    if (a != std::string::npos && b != std::string::npos && b > a)
+        body.replace(a, b + 11 - a, buf);
+    a = body.find("<distanceUnit>");
+    b = body.find("</distanceUnit>");
+    if (a != std::string::npos && b != std::string::npos && b > a)
+        body.replace(a, b + 15 - a, "<distanceUnit>centimeter</distanceUnit>");
+    cli.Put("/ISAPI/Thermal/channels/1/thermometry/basicParam", body, "application/xml");
+}
+
 void CameraUtils::set4117Cursor(bool min, bool max)
 {
     auto res = cli.Get("/ISAPI/Thermal/channels/1/thermometry/basicParam");

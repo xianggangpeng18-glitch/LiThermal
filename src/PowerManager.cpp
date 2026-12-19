@@ -155,7 +155,8 @@ void PowerManager_powerOff()
         return;
     serialWrite(serial_fd, SERIAL_CMD_POWEROFF);
     system("echo 1 > /tmp/poweroff");
+    sync();
     system("poweroff");
-    // stop here
-    exit(0);
+    // 直接结束进程：exit() 会在其它线程还在用 HTTP 客户端时析构它，触发 abort（crash.log 里的 sig 06）
+    _exit(0);
 }

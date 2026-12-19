@@ -46,7 +46,7 @@ lv_obj_t *ui_label(lv_obj_t *parent, const lv_font_t *font, lv_color_t color, co
 extern const char *const ui_palette_names[UI_PALETTE_COUNT];
 lv_color_t ui_palette_color(int palette, int t255);
 lv_obj_t *ui_palette_bar_create(lv_obj_t *parent, lv_coord_t w, lv_coord_t h);
-void ui_palette_bar_set(lv_obj_t *bar, int palette);
+void ui_palette_bar_set(lv_obj_t *bar, int palette); // h > w 时画成竖条（上热下冷）
 
 // 电池图标（外框 + 电量 + 百分比）
 lv_obj_t *ui_battery_create(lv_obj_t *parent);

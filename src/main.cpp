@@ -11,6 +11,8 @@ void *thread_app_func(void *)
     static uint32_t last_use4117Cursors = -1;
     static uint32_t last_enableMinValueDisplay = -1;
     static uint32_t last_enableMaxValueDisplay = -1;
+    static uint32_t last_emissivity = -1;
+    static uint32_t last_distance = -1;
     while (cameraUtils.connected == false)
         usleep(100000);
     sleep(1);
@@ -47,6 +49,14 @@ void *thread_app_func(void *)
                 cameraUtils.set4117Cursor(globalSettings.enableMinValueDisplay, globalSettings.enableMaxValueDisplay);
             last_enableMaxValueDisplay = globalSettings.enableMaxValueDisplay;
             last_enableMinValueDisplay = globalSettings.enableMinValueDisplay;
+        }
+        // 发射率/距离：在设置菜单里改值时先不发，退出菜单后再一次性写给模组
+        if ((last_emissivity != globalSettings.emissivity || last_distance != globalSettings.distanceCm) &&
+            current_mode != MODE_CAMERA_SETTINGS)
+        {
+            last_emissivity = globalSettings.emissivity;
+            last_distance = globalSettings.distanceCm;
+            cameraUtils.setMeasureParams(last_emissivity, last_distance);
         }
         if (current_mode == MODE_MAINPAGE || current_mode == MODE_CAMERA_SETTINGS)
         {

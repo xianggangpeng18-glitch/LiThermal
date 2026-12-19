@@ -8,6 +8,21 @@ static lv_obj_t *list_basic = NULL;
 static const char *const opt_size[] = {"小", "大"};
 static const char *const opt_interval[] = {"40 毫秒", "100 毫秒", "0.5 秒", "1 秒", "2 秒", "5 秒", "10 秒"};
 static const char *const opt_pos[] = {"左上", "右上", "右下", "左下"};
+// 发射率：被测物表面越“亮”（金属）越低。模组出厂按测人体设为 0.98
+static const char *const opt_emis[] = {"人体皮肤 0.98", "哑光表面 0.95", "塑料木材 0.90", "氧化金属 0.80", "半光金属 0.50"};
+static const int val_emis[] = {98, 95, 90, 80, 50};
+static const char *const opt_dist[] = {"30 厘米", "50 厘米", "1 米", "2 米"};
+static const int val_dist[] = {30, 50, 100, 200};
+#define N_EMIS 5
+#define N_DIST 4
+static int index_of(const int *vals, int n, int v)
+{
+    int best = 0;
+    for (int i = 1; i < n; ++i)
+        if (abs(vals[i] - v) < abs(vals[best] - v))
+            best = i;
+    return best;
+}
 
 static void card_settings_disp(lv_obj_t *card)
 {
@@ -15,6 +30,15 @@ static void card_settings_disp(lv_obj_t *card)
     slist_add_choice(list, "伪彩色板", ui_palette_names, UI_PALETTE_COUNT, []()
                      { return (int)globalSettings.colorPalette; }, [](int v)
                      { globalSettings.colorPalette = v; }, true); // main.cpp 检测到变化后发给模组
+    slist_add_choice(list, "发射率", opt_emis, N_EMIS, []()
+                     { return index_of(val_emis, N_EMIS, globalSettings.emissivity); }, [](int v)
+                     { globalSettings.emissivity = val_emis[v]; }); // 退出菜单后由 main.cpp 发给模组
+    slist_add_choice(list, "测温距离", opt_dist, N_DIST, []()
+                     { return index_of(val_dist, N_DIST, globalSettings.distanceCm); }, [](int v)
+                     { globalSettings.distanceCm = val_dist[v]; });
+    slist_add_switch(list, "温度色标", []()
+                     { return (bool)globalSettings.showScaleBar; }, [](bool v)
+                     { globalSettings.showScaleBar = v; });
     slist_add_switch(list, "最高温标记", []()
                      { return (bool)globalSettings.enableMaxValueDisplay; }, [](bool v)
                      { globalSettings.enableMaxValueDisplay = v; ui_crosshairs_updateVisibility(); });

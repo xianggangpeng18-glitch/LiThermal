@@ -133,33 +133,36 @@ void ui_palette_bar_set(lv_obj_t *bar, int palette)
 // 结构：容器(flex 行) → [外框 → 电量条] [正极] [闪电] [百分比]
 lv_obj_t *ui_battery_create(lv_obj_t *parent)
 {
+    // 结构：[外壳 23x12 + 电量条] [正极 2x5] [百分比]；充电时电量条变绿并呼吸闪烁
     lv_obj_t *root = ui_obj(parent);
     lv_obj_set_size(root, LV_SIZE_CONTENT, 14);
     lv_obj_set_flex_flow(root, LV_FLEX_FLOW_ROW);
     lv_obj_set_flex_align(root, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-    lv_obj_set_style_pad_column(root, 2, 0);
+    lv_obj_set_style_pad_column(root, 0, 0);
 
     lv_obj_t *frame = ui_obj(root);
-    lv_obj_set_size(frame, 20, 10);
+    lv_obj_set_size(frame, 23, 12);
     lv_obj_set_style_radius(frame, 3, 0);
     lv_obj_set_style_border_width(frame, 1, 0);
     lv_obj_set_style_border_color(frame, UI_COLOR_TEXT, 0);
-    lv_obj_t *level = ui_obj(frame);
-    lv_obj_set_pos(level, 2, 2);
-    lv_obj_set_size(level, 14, 6);
-    lv_obj_set_style_radius(level, 1, 0);
+    lv_obj_set_style_border_opa(frame, 170, 0);
+    lv_obj_set_style_bg_color(frame, lv_color_black(), 0);
+    lv_obj_set_style_bg_opa(frame, 60, 0);
+    lv_obj_t *level = ui_obj(frame); // 外壳内部 21x10，四周留 1px 缝
+    lv_obj_set_pos(level, 1, 1);
+    lv_obj_set_size(level, 19, 8);
+    lv_obj_set_style_radius(level, 2, 0);
     lv_obj_set_style_bg_opa(level, LV_OPA_COVER, 0);
 
     lv_obj_t *tip = ui_obj(root);
-    lv_obj_set_size(tip, 2, 4);
+    lv_obj_set_size(tip, 2, 5);
     lv_obj_set_style_bg_color(tip, UI_COLOR_TEXT, 0);
-    lv_obj_set_style_bg_opa(tip, LV_OPA_COVER, 0);
+    lv_obj_set_style_bg_opa(tip, 170, 0);
     lv_obj_set_style_radius(tip, 1, 0);
-    lv_obj_set_style_translate_x(tip, -2, 0);
+    lv_obj_set_style_translate_x(tip, 1, 0);
 
-    lv_obj_t *bolt = ui_label(root, &ui_font_cn12, UI_COLOR_OK, LV_SYMBOL_CHARGE);
-    lv_obj_add_flag(bolt, LV_OBJ_FLAG_HIDDEN);
-    ui_label(root, &ui_font_num11, UI_COLOR_TEXT, "--%");
+    lv_obj_t *txt = ui_label(root, &ui_font_num11, UI_COLOR_TEXT, "--%");
+    lv_obj_set_style_pad_left(txt, 6, 0);
     return root;
 }
 
@@ -173,14 +176,30 @@ void ui_battery_set(lv_obj_t *battery, int percent, bool charging)
         percent = 100;
     lv_color_t col = charging ? UI_COLOR_OK : (percent <= 15 ? lv_palette_main(LV_PALETTE_RED) : UI_COLOR_TEXT);
     lv_obj_t *level = lv_obj_get_child(lv_obj_get_child(battery, 0), 0);
-    lv_obj_set_width(level, LV_MAX(1, 14 * percent / 100));
+    lv_obj_set_width(level, LV_MAX(2, (19 * percent + 50) / 100));
     lv_obj_set_style_bg_color(level, col, 0);
-    lv_obj_t *bolt = lv_obj_get_child(battery, 2);
-    if (charging)
-        lv_obj_clear_flag(bolt, LV_OBJ_FLAG_HIDDEN);
-    else
-        lv_obj_add_flag(bolt, LV_OBJ_FLAG_HIDDEN);
-    lv_obj_t *txt = lv_obj_get_child(battery, 3);
+    // 充电：电量条呼吸闪烁；只在状态变化时启停动画
+    bool anim_running = lv_anim_get(level, NULL) != NULL;
+    if (charging && !anim_running)
+    {
+        lv_anim_t a;
+        lv_anim_init(&a);
+        lv_anim_set_var(&a, level);
+        lv_anim_set_values(&a, LV_OPA_COVER, 90);
+        lv_anim_set_time(&a, 900);
+        lv_anim_set_playback_time(&a, 900);
+        lv_anim_set_repeat_count(&a, LV_ANIM_REPEAT_INFINITE);
+        lv_anim_set_path_cb(&a, lv_anim_path_ease_in_out);
+        lv_anim_set_exec_cb(&a, [](void *o, int32_t v)
+                            { lv_obj_set_style_bg_opa((lv_obj_t *)o, v, 0); });
+        lv_anim_start(&a);
+    }
+    else if (!charging && anim_running)
+    {
+        lv_anim_del(level, NULL);
+        lv_obj_set_style_bg_opa(level, LV_OPA_COVER, 0);
+    }
+    lv_obj_t *txt = lv_obj_get_child(battery, 2);
     lv_label_set_text_fmt(txt, "%d%%", percent);
     lv_obj_set_style_text_color(txt, col, 0);
 }

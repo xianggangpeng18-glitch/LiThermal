@@ -207,7 +207,7 @@ void hud_update()
     else
         lv_obj_add_flag(bottom, LV_OBJ_FLAG_HIDDEN);
 
-    if (readable)
+    if (readable && current_mode != MODE_MAINMENU) // 主菜单时右上角让给电池卡片
         lv_obj_clear_flag(chip_palette, LV_OBJ_FLAG_HIDDEN);
     else
         lv_obj_add_flag(chip_palette, LV_OBJ_FLAG_HIDDEN); // 开机画面期间不显示

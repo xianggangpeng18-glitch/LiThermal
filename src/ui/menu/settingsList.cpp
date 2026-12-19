@@ -44,8 +44,10 @@ static lv_obj_t *row_create(lv_obj_t *list, const char *name, row_type_t type, l
     lv_obj_add_flag(row, LV_OBJ_FLAG_CLICKABLE);
     lv_obj_add_flag(row, LV_OBJ_FLAG_SCROLL_ON_FOCUS);
     lv_obj_set_style_radius(row, 8, 0);
-    lv_obj_set_style_bg_opa(row, LV_OPA_COVER, 0);
-    lv_obj_set_style_bg_color(row, UI_COLOR_ROW, 0);
+    lv_obj_set_style_bg_opa(row, 26, 0); // 半透明行
+    lv_obj_set_style_bg_color(row, lv_color_white(), 0);
+    lv_obj_set_style_bg_opa(row, 210, LV_STATE_FOCUSED);
+    lv_obj_set_style_bg_opa(row, 225, LV_STATE_EDITED);
     lv_obj_set_style_bg_color(row, UI_COLOR_ROW_FOCUS, LV_STATE_FOCUSED);
     lv_obj_set_style_border_color(row, UI_COLOR_ACCENT, LV_STATE_FOCUSED);
     lv_obj_set_style_border_width(row, 1, LV_STATE_FOCUSED);
@@ -240,7 +242,7 @@ lv_obj_t *slist_add_note(lv_obj_t *list, const char *text)
 /* ---------- 整体 ---------- */
 lv_obj_t *slist_create(lv_obj_t *card, const char *title)
 {
-    ui_style_glass(card, 14, 235);
+    ui_style_glass(card, 14, 190);
     lv_obj_t *t = ui_label(card, &ui_font_cn16b, UI_COLOR_TEXT, title);
     lv_obj_set_pos(t, 14, 6);
     lv_obj_t *hint = ui_label(card, &ui_font_cn12, UI_COLOR_HINT, "菜单键返回");

@@ -2,7 +2,7 @@
 #include "ui_theme.h"
 #define BATTERY_CARD_SHOW_Y -13
 #define BATTERY_CARD_HIDE_Y -43
-#define BATTERY_CARD_WIDTH 76
+#define BATTERY_CARD_WIDTH 70
 #define BATTERY_CARD_HEIGHT 33
 #define BATTERY_CARD_X (320 - BATTERY_CARD_WIDTH - 8)
 
@@ -100,7 +100,7 @@ static bool shown_charging = false;
 
 static void battery_card_construct(lv_obj_t *parent)
 {
-    ui_style_glass(parent, 10, 210);
+    ui_style_glass(parent, 10, 170);
     lbl_battery = ui_battery_create(parent); // 电池图标 + 百分比
     lv_obj_align(lbl_battery, LV_ALIGN_BOTTOM_MID, 0, -2);
 }

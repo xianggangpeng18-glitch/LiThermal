@@ -72,8 +72,14 @@ static lv_obj_t *menu_card(lv_obj_t *parent, int id, const char *icon, const cha
     lv_obj_add_flag(btn, LV_OBJ_FLAG_SCROLL_ON_FOCUS);
     lv_obj_clear_flag(btn, LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_set_style_radius(btn, 12, 0);
-    lv_obj_set_style_bg_opa(btn, LV_OPA_COVER, 0);
-    lv_obj_set_style_bg_color(btn, UI_COLOR_CARD, 0);
+    // 未选中：半透明磨砂卡片，透出后面的画面
+    lv_obj_set_style_bg_opa(btn, 34, 0);
+    lv_obj_set_style_bg_color(btn, lv_color_white(), 0);
+    lv_obj_set_style_border_width(btn, 1, 0);
+    lv_obj_set_style_border_color(btn, lv_color_white(), 0);
+    lv_obj_set_style_border_opa(btn, 30, 0);
+    lv_obj_set_style_bg_opa(btn, 215, LV_STATE_FOCUSED);
+    lv_obj_set_style_border_opa(btn, LV_OPA_COVER, LV_STATE_FOCUSED);
     lv_obj_set_style_text_color(btn, UI_COLOR_SUB, 0);
     // 选中：琥珀描边 + 发光 + 暖色渐变底
     lv_obj_set_style_bg_color(btn, lv_color_hex(0x3B2A1B), LV_STATE_FOCUSED);
@@ -105,7 +111,7 @@ static lv_obj_t *menu_card(lv_obj_t *parent, int id, const char *icon, const cha
 void menu_button_2_construct(lv_obj_t *parent)
 {
     lv_obj_remove_style_all(parent);
-    ui_style_glass(parent, 16, 230);
+    ui_style_glass(parent, 16, 165);
     lv_obj_set_align(parent, LV_ALIGN_TOP_MID);
     lv_obj_set_flex_flow(parent, LV_FLEX_FLOW_ROW);
     lv_obj_set_flex_align(parent, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_END, LV_FLEX_ALIGN_END);

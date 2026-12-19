@@ -131,9 +131,27 @@ void ui_palette_bar_set(lv_obj_t *bar, int palette)
 
 /* ---------------- 电池图标 ---------------- */
 // 结构：容器(flex 行) → [外框 → 电量条] [正极] [闪电] [百分比]
+// 充电闪电：9x11 像素画（白色主体 + 深色描边），叠在电池壳中间
+static const uint8_t bolt_fill_map[] = {0,0,0,0,0,0,0,0,0,0,0,0,0,0,255,255,0,0,0,0,0,0,255,255,0,0,0,0,0,0,255,255,0,0,0,0,0,0,255,255,255,255,255,255,0,0,255,255,255,255,255,255,0,0,0,0,0,0,255,255,0,0,0,0,0,0,255,255,0,0,0,0,0,0,255,255,0,0,0,0,0,0,255,255,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0};
+static const uint8_t bolt_edge_map[] = {0,0,0,0,255,255,255,255,0,0,0,0,255,255,255,255,255,0,0,0,255,255,255,255,255,255,0,0,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,0,0,255,255,255,255,255,255,0,0,255,255,255,255,255,255,0,0,0,255,255,255,255,255,0,0,0,0,255,255,255,255,0,0,0,0,0};
+static const lv_img_dsc_t bolt_fill_dsc = {{LV_IMG_CF_ALPHA_8BIT, 0, 0, 9, 11}, sizeof(bolt_fill_map), bolt_fill_map};
+static const lv_img_dsc_t bolt_edge_dsc = {{LV_IMG_CF_ALPHA_8BIT, 0, 0, 9, 11}, sizeof(bolt_edge_map), bolt_edge_map};
+
+static lv_obj_t *bolt_img(lv_obj_t *frame, const lv_img_dsc_t *dsc, lv_color_t c, lv_opa_t opa)
+{
+    lv_obj_t *img = lv_img_create(frame);
+    lv_img_set_src(img, dsc);
+    lv_obj_set_style_img_recolor(img, c, 0);
+    lv_obj_set_style_img_recolor_opa(img, LV_OPA_COVER, 0);
+    lv_obj_set_style_img_opa(img, opa, 0);
+    lv_obj_align(img, LV_ALIGN_CENTER, 0, 0);
+    lv_obj_add_flag(img, LV_OBJ_FLAG_HIDDEN);
+    return img;
+}
+
 lv_obj_t *ui_battery_create(lv_obj_t *parent)
 {
-    // 结构：[外壳 23x12 + 电量条] [正极 2x5] [百分比]；充电时电量条变绿并呼吸闪烁
+    // 结构：[外壳 24x13 + 电量条] [正极 2x5] [百分比]；充电时电量条变绿并呼吸闪烁
     lv_obj_t *root = ui_obj(parent);
     lv_obj_set_size(root, LV_SIZE_CONTENT, 14);
     lv_obj_set_flex_flow(root, LV_FLEX_FLOW_ROW);
@@ -141,19 +159,21 @@ lv_obj_t *ui_battery_create(lv_obj_t *parent)
     lv_obj_set_style_pad_column(root, 0, 0);
 
     lv_obj_t *frame = ui_obj(root);
-    lv_obj_set_size(frame, 23, 12);
+    lv_obj_set_size(frame, 24, 13);
     lv_obj_set_style_radius(frame, 3, 0);
     lv_obj_set_style_border_width(frame, 1, 0);
     lv_obj_set_style_border_color(frame, UI_COLOR_TEXT, 0);
     lv_obj_set_style_border_opa(frame, 170, 0);
     lv_obj_set_style_bg_color(frame, lv_color_black(), 0);
     lv_obj_set_style_bg_opa(frame, 60, 0);
-    lv_obj_t *level = ui_obj(frame); // 外壳内部 21x10，四周留 1px 缝
+    lv_obj_t *level = ui_obj(frame); // 外壳内部 22x11，四周留 1px 缝
     lv_obj_set_pos(level, 1, 1);
-    lv_obj_set_size(level, 19, 8);
+    lv_obj_set_size(level, 20, 9);
     lv_obj_set_style_radius(level, 2, 0);
     lv_obj_set_style_bg_opa(level, LV_OPA_COVER, 0);
     lv_obj_add_flag(level, LV_OBJ_FLAG_HIDDEN); // 还没读到电量时只显示空壳
+    bolt_img(frame, &bolt_edge_dsc, lv_color_hex(0x14161C), 200); // 子对象 1：描边
+    bolt_img(frame, &bolt_fill_dsc, lv_color_white(), LV_OPA_COVER); // 子对象 2：主体
 
     lv_obj_t *tip = ui_obj(root);
     lv_obj_set_size(tip, 2, 5);
@@ -176,9 +196,17 @@ void ui_battery_set(lv_obj_t *battery, int percent, bool charging)
     if (percent > 100)
         percent = 100;
     lv_color_t col = charging ? UI_COLOR_OK : (percent <= 15 ? lv_palette_main(LV_PALETTE_RED) : UI_COLOR_TEXT);
-    lv_obj_t *level = lv_obj_get_child(lv_obj_get_child(battery, 0), 0);
+    lv_obj_t *frame = lv_obj_get_child(battery, 0);
+    lv_obj_t *level = lv_obj_get_child(frame, 0);
     lv_obj_clear_flag(level, LV_OBJ_FLAG_HIDDEN);
-    lv_obj_set_width(level, LV_MAX(2, (19 * percent + 50) / 100));
+    for (int i = 1; i <= 2; ++i) // 充电闪电
+    {
+        if (charging)
+            lv_obj_clear_flag(lv_obj_get_child(frame, i), LV_OBJ_FLAG_HIDDEN);
+        else
+            lv_obj_add_flag(lv_obj_get_child(frame, i), LV_OBJ_FLAG_HIDDEN);
+    }
+    lv_obj_set_width(level, LV_MAX(2, (20 * percent + 50) / 100));
     lv_obj_set_style_bg_color(level, col, 0);
     // 充电：电量条呼吸闪烁；只在状态变化时启停动画
     bool anim_running = lv_anim_get(level, NULL) != NULL;
